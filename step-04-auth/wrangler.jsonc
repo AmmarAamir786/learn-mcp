@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  // Where the notes are stored. The code reaches it as env.NOTES.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "b1fc505ac9aa4070808b9667dcb34766" }],
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-04-auth", "database_id": "b1928b52-b43f-439e-ab3e-96808a36bcbf", "migrations_dir": "migrations" }],
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-04.ammaraamir609.workers.dev" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
