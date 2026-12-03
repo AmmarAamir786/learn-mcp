@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  // Where the notes are stored. The code reaches it as env.NOTES.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "350c69e75ff04d79800037fb1d780790" }],
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}

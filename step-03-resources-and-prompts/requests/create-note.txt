@@ -1,0 +1,9 @@
+# Saves a test note.
+url = "http://localhost:8787/mcp"
+header = "Content-Type: application/json"
+header = "Accept: application/json, text/event-stream"
+header = "MCP-Protocol-Version: 2026-07-28"
+header = "Mcp-Method: tools/call"
+header = "Mcp-Name: create_note"
+no-buffer
+data = {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_note","arguments":{"customer":"Test-Shop","text":"Testing"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}

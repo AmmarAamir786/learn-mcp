@@ -1,0 +1,8 @@
+# Keeps a connection open and prints a message when the list of notes changes.
+url = "http://localhost:8787/mcp"
+header = "Content-Type: application/json"
+header = "Accept: application/json, text/event-stream"
+header = "MCP-Protocol-Version: 2026-07-28"
+header = "Mcp-Method: subscriptions/listen"
+no-buffer
+data = {"jsonrpc":"2.0","id":1,"method":"subscriptions/listen","params":{"notifications":{"resourcesListChanged":true},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
