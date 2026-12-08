@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-06",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-06-auth", "database_id": "6e00d666-5f0f-4fa3-83fa-4db98437deb8", "migrations_dir": "migrations" }],
+  // The sales data lives in Neon (branch step-06). The Worker reaches it only through Hyperdrive,
+  // which keeps warm, pooled connections close to the database, signed in as the limited stockroom_app role.
+  // Query caching is OFF for this config: a cache keys on the SQL text and parameters, so it could hand
+  // one company's cached rows to another. The config holds the password, so this file holds none.
+  // On this computer, wrangler dev uses CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .env instead.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "2f8bf071095c4d8892d83d4040fabefb" }],
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-06.ammaraamir609.workers.dev" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
