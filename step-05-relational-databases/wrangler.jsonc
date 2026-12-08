@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-05",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  // The sales data is not here. It lives in Neon, and the code reaches that with the secret DATABASE_URL.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-05-auth", "database_id": "f3ececb1-8c22-45c0-9664-a15e62e3dbc1", "migrations_dir": "migrations" }],
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-05.ammaraamir609.workers.dev" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
