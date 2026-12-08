@@ -28,5 +28,5 @@ Claude tried sharing one server between all requests. The tests still passed, be
 ## Reflection
 
 - **What I learned:** I learned how to build a small remote MCP server with two tools, greet and get_time, deploy it to Cloudflare Workers and connect it to Claude and ChatGPT. Each request gets its own new server, so requests don't interfere with each other.
-- **What was hard, and how I got past it:** Nothing was really hard in this step; it went smoothly.
+- **What was hard, and how I got past it:** Understanding why the server must be created for every request was hard. I got past it by reading why one shared server gave errors when requests overlapped, and asking Claude to explain it with a simple example.
 - **What I will learn next on my own:** I will learn how to write good tool descriptions and input schemas, so the model picks the right tool and sends valid input.

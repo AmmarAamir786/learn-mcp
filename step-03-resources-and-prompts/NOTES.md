@@ -46,5 +46,5 @@ Only an app that keeps a `subscriptions/listen` connection open gets the message
 ## Reflection
 
 - **What I learned:** The model uses tools to look things up or change data, a person or app attaches a resource such as a note to a chat, and a person picks a prompt for a request they repeat often.
-- **What was hard, and how I got past it:** Nothing was really hard in this step; it went smoothly.
+- **What was hard, and how I got past it:** It was hard to tell tools, resources and prompts apart, and Claude didn't show my prompt in the chat. I got past it by using the MCP Inspector, which shows all three.
 - **What I will learn next on my own:** I will learn how sign-in (OAuth) works.

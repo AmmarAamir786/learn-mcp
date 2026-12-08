@@ -118,5 +118,5 @@ erDiagram
 ## Reflection
 
 - **What I learned:** I learned why one big spreadsheet of sales causes problems when I update, add or delete data, and how to fix it by splitting it into customers, orders, products and categories tables (1NF, 2NF and 3NF). I also learned that the model only picks from a fixed list of questions and never writes SQL, and that every query is limited to the signed-in company.
-- **What was hard, and how I got past it:** Nothing was really hard in this step; it went smoothly.
+- **What was hard, and how I got past it:** Normal forms (1NF, 2NF, 3NF) were hard to follow. I got past it by finding which columns broke each rule in the spreadsheet, and checking the update, insert and delete problems with the queries.
 - **What I will learn next on my own:** I will learn how to make database tools safe and fast with pagination, transactions and row-level security, so one company can never read another's rows.

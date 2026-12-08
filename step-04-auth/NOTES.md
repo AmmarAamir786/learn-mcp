@@ -38,5 +38,5 @@ Claude and ChatGPT use a Client ID Metadata Document: their ID is a web address 
 ## Reflection
 
 - **What I learned:** I learned that every request must carry a token that says who I am and which company I chose. The server checks my role each time, and saves notes under my company and user, so others can't see them.
-- **What was hard, and how I got past it:** Nothing was really hard in this step; it went smoothly.
+- **What was hard, and how I got past it:** Understanding how sign-in works with Claude and ChatGPT was hard: the token, the company inside it, and the role check on each request. I got past it by following one request step by step and asking Claude to explain each step.
 - **What I will learn next on my own:** I will learn the basics of relational databases and SQL, such as tables, keys and joins.
