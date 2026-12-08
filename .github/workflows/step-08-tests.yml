@@ -1,0 +1,48 @@
+# Runs Step 08's tests and its retrieval eval on every push that changes the step.
+# The database is a throwaway Postgres with pgvector, in a container, so CI needs no secrets:
+# no Neon, no Cloudflare login (EMBEDDER=test uses the stand-in embedder).
+name: Step 08 tests and retrieval eval
+
+on:
+  push:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-tests.yml"]
+  pull_request:
+    paths: ["step-08-semantic-search-pgvector/**"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_OWNER_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      TEST_ENTERPRISE_OWNER_URL: postgresql://postgres:postgres@localhost:5432/enterprise
+      TEST_APP_PASSWORD: a-made-up-password-that-only-ci-uses
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+      - run: npm ci
+      - name: Create the second (enterprise) test database
+        run: psql "$TEST_OWNER_URL" -c "CREATE DATABASE enterprise"
+      - name: Placeholder secrets, so "wrangler types" knows their names (the values are never used)
+        run: cp .dev.vars.example .dev.vars
+      - run: npm run typecheck
+      - run: npm test
+      - name: Retrieval eval (fails if found-in-top-three or abstentions drop below evals/baseline.json)
+        run: node scripts/eval-retrieval.ts --test
+        env:
+          DATABASE_URL: ${{ env.TEST_OWNER_URL }}

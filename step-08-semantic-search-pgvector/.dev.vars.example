@@ -1,0 +1,4 @@
+# Copy this file to .dev.vars and replace the secrets. Never commit .dev.vars.
+BETTER_AUTH_URL=http://localhost:8787
+# Make a long random value: node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
