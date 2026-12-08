@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-07",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-07-auth", "database_id": "90a82285-c68a-4f64-b602-8c6facb314fd", "migrations_dir": "migrations" }],
+  // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
+  //   HYPERDRIVE: the shared database (Neon branch step-07, database neondb), for every shared-tier company.
+  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
+  // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "116d40e961af4aa6917179b45610081e" },
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "df6f64f762924c9bbdf875d945c2dc0d" }
+  ],
+  // A small cache for each company's settings and tier. Every key starts with org:<orgId>: (see tenantKey).
+  "kv_namespaces": [{ "binding": "CACHE", "id": "7e08851c6eb94b2ab21995dd19352ab7" }],
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-07.ammaraamir609.workers.dev" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}

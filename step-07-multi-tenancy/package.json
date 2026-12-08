@@ -1,0 +1,41 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "db:migrate": "node --env-file=.env.dev scripts/migrate-all.ts",
+    "db:migrate:live": "node --env-file=.env.live scripts/migrate-all.ts",
+    "db:app-password": "node --env-file=.env.dev scripts/set-app-password.ts",
+    "db:app-password:live": "node --env-file=.env.live scripts/set-app-password.ts",
+    "db:seed": "node --env-file=.env.dev scripts/seed-company.ts",
+    "db:seed:live": "node --env-file=.env.live scripts/seed-company.ts",
+    "tenant:dedicated": "node --env-file=.env.dev scripts/set-tier.ts",
+    "tenant:dedicated:live": "node --env-file=.env.live scripts/set-tier.ts",
+    "verify-email:live": "node scripts/verify-email.ts",
+    "auth:schema": "npx auth@1.7.29 generate --config auth.cli.ts --output migrations/new.sql",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.4",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.1"
+  }
+}
