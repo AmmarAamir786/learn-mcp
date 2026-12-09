@@ -1,0 +1,52 @@
+**Live MCP URL:** https://learn-mcp-step-09.ammaraamir609.workers.dev/mcp
+
+# Step 09 notes
+
+The server now shows interactive widgets in the chat: an orders table, a sales chart and an order form. Each is a small React app. The model picks whichever fits what the user asked.
+
+## The widgets
+
+| Widget | Shown by tool | What the user can do in it | Tools it calls back |
+| --- | --- | --- | --- |
+| Orders table (`widgets/orders-table.tsx`) | `list_orders` | Read the orders, click **Next page** | `list_orders` (with the cursor) |
+| Sales chart (`widgets/sales-chart.tsx`) | `get_sales_summary` | See bars by month, product or customer, and switch between them | `get_sales_summary` |
+| Order form (`widgets/order-form.tsx`) | `open_order_form` (new) | Pick a customer, products and quantities, see the total, click **Create order** | `create_order` |
+
+## How it works
+
+1. A tool names its widget in `_meta.ui.resourceUri`, for example `ui://stockroom/orders-table.html` (see `src/widgets.ts`).
+2. When the model calls that tool, the host (Claude or ChatGPT) reads the `ui://` resource. That's one self-contained HTML page, with the MIME type `text/html;profile=mcp-app`. The host shows it in a sandboxed iframe.
+3. The host passes the tool's result to the widget (`ontoolresult`), and the widget draws it.
+4. When the user clicks something, the widget calls a tool back through the host (`app.callServerTool`). The host sends that call with the user's own connection. So the server checks the token, the membership and the company again, exactly as for the model's calls. The widget never talks to the server or the database directly.
+
+Only the standard MCP Apps API (`@modelcontextprotocol/ext-apps`) is used. There's no `window.openai` and nothing Claude-only, so the same widget works in both hosts.
+
+## Tenant isolation
+
+- The widget HTML is the same for every company and holds no data. A test reads each widget as two companies and checks they get identical bytes.
+- The data comes only through tool results, and every tool runs `forTenant(ctx)` with the company from the verified token.
+- The order form lists only the caller's own customers and products. It pre-selects a customer only if the company really has one by that name.
+
+## Build
+
+- `npm run build:widgets` builds each widget with Vite and `vite-plugin-singlefile` into one HTML file. React, the ext-apps library and the CSS are all inlined, because the host's iframe may not load scripts from elsewhere. It then writes `src/widgets.generated.ts` (git-ignored), which the server imports.
+- `npm test`, `npm run dev`, `npm run deploy` and `npm run typecheck` all run the widget build first.
+- Each widget is about 450 KB, mostly the ext-apps library and its dependencies. It's loaded once per widget, not with every tool result. Tool results stay small: at most 50 orders, 24 summary groups, or 200 customers and products.
+- `npm run preview:widgets` opens a pretend host at http://localhost:5174 with sample data. Use it to try the widgets, Next page, regrouping, Create order and the dark theme without Claude.
+
+## Theming
+
+The widgets use the host's own CSS variables (`useHostStyles`), so they look native in each host. They also switch to dark when the host is dark, live, while open.
+
+## Prompts that should each give a different widget
+
+- **Table:** "Show me our orders from November."
+- **Chart:** "Chart our sales by month this year."
+- **Form:** "I want to enter a new order for Zain Store."
+- **No widget, direct write:** "Create an order for Zain Store: 3 Cooking Oil 1L." (This should call `create_order` straight away.)
+
+## Reflection
+
+- **What I learned:**
+- **What was hard, and how I got past it:**
+- **What I will learn next on my own:**

@@ -1,0 +1,41 @@
+/* Colours come from the host's CSS variables (useHostStyles). The values after the comma are
+   fallbacks for a host that sends none, with a dark set under :root.dark. */
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, #ffffff);
+  --bg-soft: var(--color-background-secondary, #f4f5f4);
+  --text: var(--color-text-primary, #1c1c1c);
+  --muted: var(--color-text-secondary, #5f6360);
+  --border: var(--color-border-primary, #d9dcd9);
+  --accent: var(--color-text-info, #14532d);
+  --danger: var(--color-text-danger, #b00020);
+  --success: var(--color-text-success, #166534);
+  --radius: var(--border-radius-md, 8px);
+}
+:root.dark {
+  --bg: var(--color-background-primary, #1f1f1e);
+  --bg-soft: var(--color-background-secondary, #2a2a28);
+  --text: var(--color-text-primary, #ededeb);
+  --muted: var(--color-text-secondary, #a8aaa6);
+  --border: var(--color-border-primary, #3d3e3b);
+  --accent: var(--color-text-info, #86efac);
+  --danger: var(--color-text-danger, #fca5a5);
+  --success: var(--color-text-success, #86efac);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--text); font: 14px/1.45 var(--font-sans, system-ui, sans-serif); }
+.widget { padding: 12px; }
+h1 { font-size: 15px; font-weight: var(--font-weight-semibold, 600); margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.ok { color: var(--success); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: var(--font-weight-medium, 500); font-size: 12px; }
+td.num, th.num { text-align: right; }
+button { font: inherit; padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+input, select { font: inherit; padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
