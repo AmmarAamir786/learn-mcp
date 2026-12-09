@@ -47,6 +47,6 @@ The widgets use the host's own CSS variables (`useHostStyles`), so they look nat
 
 ## Reflection
 
-- **What I learned:**
-- **What was hard, and how I got past it:**
-- **What I will learn next on my own:**
+- **What I learned:** I learned how a server can show a small React app (a widget) inside the chat. The widget is a ui:// resource that the chat app shows in a sandboxed iframe, so it can't see my other chats or cookies. I also learned to keep a short text summary next to the widget data, because some apps don't show widgets and the model reads the text. When the user does something in the widget, it tells the model with updateModelContext.
+- **What was hard, and how I got past it:** After I created an order in the form, Claude said "I haven't created anything yet", and I thought something was broken. I got past it by checking the widget code and finding that it already calls updateModelContext after a successful create. That reply had been written when the form opened, before I clicked. A context update doesn't make the model speak again: the model reads it on my next message, so asking "what did I just do?" shows that Claude knows about the order.
+- **What I will learn next on my own:** I will learn how to give the model reusable instructions (skills) through the server, including a shared skill and a separate one for each company.
