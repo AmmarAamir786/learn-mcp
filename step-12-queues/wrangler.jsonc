@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-12",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-12-auth", "database_id": "6e428d9d-380b-497d-b0c8-98447f15b35e", "migrations_dir": "migrations" }],
+  // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
+  //   HYPERDRIVE: the shared database (Neon branch step-12, database neondb), for every shared-tier company.
+  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
+  // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "8fdcba130d67428d9e2060dcd16bb85d" },
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "8fdcba130d67428d9e2060dcd16bb85d" }
+  ],
+  // A small cache for each company's settings and tier. Every key starts with org:<orgId>: (see tenantKey).
+  "kv_namespaces": [{ "binding": "CACHE", "id": "9969ba202d1c44148881765ce6f70d35" }],
+  // One UserState Durable Object per signed-in user in one company: their draft order and rate limit.
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  // Tells Cloudflare to create the class with SQLite storage (the default, and free-plan friendly).
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // Bulk order imports. The step number in the names keeps later steps (which copy this file)
+  // from taking this step's messages: a queue delivers each message to one consumer only.
+  "queues": {
+    "producers": [{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-12-order-imports" }],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-12-order-imports",
+        // Up to 5 messages (250 rows) per call, or whatever has arrived after 5 seconds.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // A message that fails 3 times moves to the dead-letter queue instead of retrying forever.
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      // The dead-letter queue's own consumer marks those rows failed, so the import still finishes.
+      { "queue": "learn-mcp-step-12-order-imports-dlq", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3 }
+    ]
+  },
+  // Workers AI, for embeddings with the bge-m3 model (search by meaning).
+  "ai": { "binding": "AI" },
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  // EMBEDDER: "workers-ai" uses the real model. The tests set "test", a stand-in that needs no network.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-12.ammar-stockroom.workers.dev", "EMBEDDER": "workers-ai" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
