@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-10",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-10-auth", "database_id": "3f82f0d5-92ef-4082-9ee4-b8c660d9fbe8", "migrations_dir": "migrations" }],
+  // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
+  //   HYPERDRIVE: the shared database (Neon branch step-10, database neondb), for every shared-tier company.
+  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
+  // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "b81400e742ad461cb2f0c3145224cc0a" },
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "128db63a78fb404e81fe55a2b1fc2675" }
+  ],
+  // A small cache for each company's settings and tier. Every key starts with org:<orgId>: (see tenantKey).
+  "kv_namespaces": [{ "binding": "CACHE", "id": "536d8d76a2354ddf9e97b428b75528f5" }],
+  // Workers AI, for embeddings with the bge-m3 model (search by meaning).
+  "ai": { "binding": "AI" },
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  // EMBEDDER: "workers-ai" uses the real model. The tests set "test", a stand-in that needs no network.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-10.ammaraamir609.workers.dev", "EMBEDDER": "workers-ai" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
