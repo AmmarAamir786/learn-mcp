@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-11",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Where Better Auth keeps users, companies and sign-ins. The code reaches it as env.DB.
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-11-auth", "database_id": "ea396bd8-3423-49be-ba84-174b2e5ad381", "migrations_dir": "migrations" }],
+  // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
+  //   HYPERDRIVE: the shared database (Neon branch step-11, database neondb), for every shared-tier company.
+  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
+  // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "43b9bd2166b84da39c49c91a67189341" },
+    // Free plan: at most 10 Hyperdrive configs per account, so from step 11 the live server points the
+    // enterprise binding at the shared config. No live company is on the dedicated tier; the tests still
+    // cover both tiers with two separate databases (see NOTES.md).
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "43b9bd2166b84da39c49c91a67189341" }
+  ],
+  // A small cache for each company's settings and tier. Every key starts with org:<orgId>: (see tenantKey).
+  "kv_namespaces": [{ "binding": "CACHE", "id": "363408c39e50446792ccf189f11f1e6c" }],
+  // One UserState Durable Object per signed-in user in one company: their draft order and rate limit.
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  // Tells Cloudflare to create the class with SQLite storage (the default, and free-plan friendly).
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // Workers AI, for embeddings with the bge-m3 model (search by meaning).
+  "ai": { "binding": "AI" },
+  // The server's public address. On this computer, .dev.vars replaces it with localhost.
+  // EMBEDDER: "workers-ai" uses the real model. The tests set "test", a stand-in that needs no network.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-11.ammaraamir609.workers.dev", "EMBEDDER": "workers-ai" },
+  // Keep logs in the Cloudflare dashboard, so errors can be looked up later.
+  "observability": { "enabled": true }
+}
