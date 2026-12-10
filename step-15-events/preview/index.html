@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Widget preview</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; }
+  iframe { width: 640px; border: 1px solid #ccc; border-radius: 8px; display: block; margin: 8px 0 24px; }
+  body.dark { background: #1a1a19; color: #eee; }
+</style></head>
+<body>
+<p>A pretend host for trying the widgets on this computer, with sample data. Claude and ChatGPT do the same job for real.
+<label><input type="checkbox" id="dark"> Dark theme</label></p>
+<div id="frames"></div>
+<script type="module" src="./preview.ts"></script>
+</body>
+</html>

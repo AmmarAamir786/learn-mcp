@@ -1,0 +1,113 @@
+import { env } from "cloudflare:workers";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { type McpRequestContext, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { COMPANY_CLAIM, createAuth } from "./auth";
+import { registerCompanyTools } from "./company";
+import { limitWrites, registerDraftTools } from "./draft";
+import { announceAllCompanies, type EventsMessage, giveUpOnCompanyEvents, publishCompanyEvents, registerEvents } from "./events";
+import { consumeImports, type ImportMessage, registerImportTools } from "./imports";
+import { acceptInvitationPage, chooseCompanyPage, consentPage, signInPage } from "./pages";
+import { registerReportTools } from "./reports";
+import { registerSalesTools } from "./sales";
+import { registerSearchTools } from "./search";
+import { registerSkills } from "./skills";
+import { resolveTenant, type TenantContext } from "./tenant";
+import { registerWidgets } from "./widgets";
+
+// The Durable Object class must be exported from the Worker's main module.
+export { UserState } from "./user-state";
+// So is the Workflow class.
+export { GenerateSalesReport } from "./report-workflow";
+// And the per-company Durable Object that holds webhook subscriptions.
+export { CompanyEvents } from "./events";
+
+// Builds a new MCP server. The handler below calls this for every request,
+// so one person's request can never mix with another's.
+function createServer({ authInfo }: McpRequestContext) {
+  // handleMcp (below) works out the tenant context once and passes it in. Without one, nothing works.
+  const ctx = authInfo?.extra?.tenant as TenantContext | undefined;
+  if (!ctx) throw new Error("Nobody is signed in.");
+
+  const server = new McpServer({ name: "learn-mcp-step-15", version: "1.0.0" });
+  // First, so every write tool registered after it checks the user's rate limit.
+  limitWrites(server, ctx);
+  registerSalesTools(server, ctx);
+  registerCompanyTools(server, ctx);
+  registerSearchTools(server, ctx);
+  registerWidgets(server);
+  registerSkills(server, ctx);
+  registerDraftTools(server, ctx);
+  registerImportTools(server, ctx);
+  registerReportTools(server, ctx);
+  registerEvents(server, ctx);
+  return server;
+}
+
+// Created once, when the Worker starts. It holds no request data.
+const handler = createMcpHandler(createServer);
+
+// Checks the token, works out the tenant context, then lets the request through to the tools.
+function handleMcp(request: Request) {
+  // Browsers send this question before the real request. It carries no token and no data.
+  if (request.method === "OPTIONS") return handler.fetch(request);
+
+  const resource = `${env.BETTER_AUTH_URL}/mcp`;
+  // Without a valid token, requireMcpAuth replies 401 and says where to sign in.
+  const protectedHandler = requireMcpAuth(
+    createAuth(env),
+    async (checkedRequest, token) => {
+      // The company comes only from the verified token, chosen when the person connected.
+      // Membership and role are checked against the database now, on every request.
+      const tenant = await resolveTenant(token.sub, token[COMPANY_CLAIM]);
+      if (!tenant) {
+        return Response.json({ error: "You are no longer in this company. Connect again to choose another." }, { status: 403 });
+      }
+      return handler.fetch(checkedRequest, {
+        authInfo: { token: "checked", clientId: String(token.azp), scopes: [], extra: { tenant } },
+      });
+    },
+    { resource },
+  );
+  return protectedHandler(request);
+}
+
+export default {
+  async fetch(request) {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/mcp") return handleMcp(request);
+    if (pathname === "/sign-in") return signInPage();
+    if (pathname === "/choose-company") return chooseCompanyPage(request, createAuth(env));
+    if (pathname === "/consent") return consentPage(request, createAuth(env));
+    if (pathname === "/accept-invitation") return acceptInvitationPage(request, createAuth(env));
+    // Better Auth answers these: sign-in, tokens, and the documents that tell apps where to sign in.
+    if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
+      return createAuth(env).handler(request);
+    }
+    return new Response("Not found", { status: 404 });
+  },
+  // Cloudflare calls this with batches of messages from the order-imports queue and its dead-letter queue.
+  async queue(batch) {
+    if (batch.queue.includes("-events")) return consumeEvents(batch as MessageBatch<EventsMessage>);
+    await consumeImports(batch as MessageBatch<ImportMessage>);
+  },
+  // Every 5 minutes: re-announce every company, so no event waits for ever if its queue message was lost.
+  async scheduled(_controller, _env, ctx) {
+    ctx.waitUntil(announceAllCompanies());
+  },
+} satisfies ExportedHandler<Env, ImportMessage | EventsMessage>;
+
+// The events queue: publish each company's new events. Failures retry; after 3 tries the dead-letter
+// queue's consumer marks them published so newer events aren't held up (they stay readable by poll).
+async function consumeEvents(batch: MessageBatch<EventsMessage>) {
+  for (const message of batch.messages) {
+    try {
+      if (batch.queue.endsWith("-dlq")) await giveUpOnCompanyEvents(message.body.orgId);
+      else await publishCompanyEvents(message.body.orgId);
+      message.ack();
+    } catch (error) {
+      console.error(JSON.stringify({ queue: batch.queue, error: "events_retry", attempt: message.attempts, message: (error as Error).message }));
+      message.retry({ delaySeconds: Math.min(300, 30 * message.attempts) });
+    }
+  }
+}
