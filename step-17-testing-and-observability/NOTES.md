@@ -1,0 +1,59 @@
+**Live MCP URL:** https://learn-mcp-step-17.ammar-stockroom.workers.dev/mcp
+
+# Step 17 notes
+
+The server is now tested at three levels, observable in production, and its architecture is written down and checked on every push.
+
+## The test plan: what each level catches
+
+| Level | Where | Catches what the others don't |
+| --- | --- | --- |
+| **Unit** | `test/tenant.test.ts`, `computeReport`, `checkClaims`, `checkWebhookUrl`, `csvCells` and others | Logic mistakes, fast, with no server |
+| **Integration over MCP**, as two or more test users | Every other file in `test/` (OAuth sign-in, `tools/call`, `tasks/*`, `events/*`, `skills/*`) | Wiring, auth, row-level security, Durable Objects, queues, Workflows, isolation between users and companies |
+| **Isolation** | `data-matrix`, `query-check`, `tenancy/cross-tenant`, `security` | A query or table that leaks across companies, even when the tool "works" |
+| **Evals** | `evals/prompts.json`, `npm run evals` | Whether the **model** picks the right tool and arguments from our descriptions. No unit test can catch that |
+| **Manual pass** | `evals/results.md` | Widgets, forms and confirmations in the real clients |
+| **Architecture check** | `scripts/check-architecture.sh` | A change that crosses a boundary (see `ARCHITECTURE.md`) before anyone reads the code |
+
+## Running the evals
+
+**Status: done.** The automated run used Claude Haiku 5.5 through the Claude API and its MCP connector on 2026-12-11: right tool 30/30, and 10/10 read-only prompts ran live on the server. It cost about $0.06 (and $0.055 for a second run after one description change), with a spending guard in the script that stops a run above $0.30. Results: `evals/automated-results.md`; the manual pass in claude.ai and ChatGPT is in `evals/results.md`.
+
+
+1. Sign in with `ant auth login` (a Claude Console account), or put `ANTHROPIC_API_KEY=...` in a git-ignored `.env.evals`.
+2. Add `MCP_URL` and `MCP_TOKEN` (a test user's access token from the MCP Inspector) to `.env.evals`.
+3. Run `npm run evals`. It writes `evals/automated-results.md`. The manual pass is filled in by hand in `evals/results.md`.
+- The model is Claude Haiku 5.5, which is enough to check tool choice. Tool-choice calls run without thinking and with a 1,024-token output limit, and the script stops if a run would pass $0.30.
+- A run is 40 short requests (30 tool-choice, 10 live) and costs about $0.06.
+
+**Tools that might overlap (for you to decide after the eval):**
+- `list_recent_events` and `list_orders` both answer "what's new?"
+- `start_sales_report` and `generate_sales_report` are the same job; the first is only the fallback.
+- `answer_business_question` (best_customers) and `get_sales_summary` (by customer) overlap.
+
+## The architecture check
+
+`ARCHITECTURE.md` has 10 rules, proposed from today's code **for you to confirm**. The check failed exactly as it should when I planted a driver import:
+
+```
+RULE 1 (only db.ts imports the database driver): src/sales.ts:1:import { Client as DirectClient } from "pg"; // planted on purpose, to see the check fail
+The architecture check FAILED. See ARCHITECTURE.md.
+```
+
+## Observability
+
+See `OBSERVABILITY.md`. Every tool call logs one JSON line (tool, user ID, duration, outcome, error type), with spans around database transactions, queue sends and Workflow starts. Workers Logs and traces are on.
+
+## CI
+
+`.github/workflows/step-17-ci.yml` (at the repo root) runs the following on every push that changes this step, against a pgvector container:
+- the typecheck;
+- the architecture check;
+- every test;
+- the retrieval eval.
+
+## Reflection
+
+- **What I learned:**
+- **What was hard, and how I got past it:**
+- **What I will learn next on my own:**
