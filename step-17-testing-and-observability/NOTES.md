@@ -54,6 +54,6 @@ See `OBSERVABILITY.md`. Every tool call logs one JSON line (tool, user ID, durat
 
 ## Reflection
 
-- **What I learned:**
-- **What was hard, and how I got past it:**
-- **What I will learn next on my own:**
+- **What I learned:** I learned that tests and evals catch different problems. Tests check that my code is correct, including that one company can't see another's data. Evals check that the model picks the right tool from my descriptions: my automated run chose the right tool 30 out of 30 times, and I changed one tool description along the way. I also learned that a log line should hold IDs, durations and outcomes but never a tool's arguments or results, and that an architecture check stops a shortcut before it becomes a bug.
+- **What was hard, and how I got past it:** Getting a Claude API key and topping up credits was the hardest part, because I had never set up API billing and the eval needs it. I got past it by adding only a small amount, since the script uses a cheap model and stops a run above $0.30. A full run cost about $0.06. The second hard part was the manual pass: typing all 30 prompts into both Claude and ChatGPT and writing down each result took a long time. It was worth it, because only the real apps show whether widgets, forms and confirmations work.
+- **What I will learn next on my own:** I will learn how to read Cloudflare's logs and traces to find a slow or failing call, and how to turn the tools that overlap (like list_recent_events and list_orders) into one clearer design.
