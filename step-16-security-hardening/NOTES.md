@@ -29,7 +29,9 @@ The server is hardened. The threat model, each risk, its fix and the test that p
 
 ## Live deploy note: no scheduled sweep
 
-The free Cloudflare plan allows only 5 scheduled (cron) jobs per account, and Steps 15, 17, 18, 19 and 20 use them. So the live `learn-mcp-step-16` Worker has its 5-minute event-delivery sweep switched off (the code and `wrangler.jsonc` still have it). Events are still written and `list_recent_events` still works; only automatic webhook retries are paused on this one Worker. While the account has 5 crons in use, a plain `npm run deploy` is refused, so the live Worker is deployed from a copy of `wrangler.jsonc` with `"crons": []`. With a free cron slot (or Workers Paid), a plain `npm run deploy` turns the sweep back on.
+The free Cloudflare plan allows only 5 scheduled (cron) jobs per account, and Steps 15, 17, 18, 19 and 20 use them. So the live `learn-mcp-step-16` Worker has its scheduled event-delivery sweep switched off (the code and `wrangler.jsonc` still have it). Events are still written and `list_recent_events` still works; only automatic webhook retries are paused on this one Worker. While the account has 5 crons in use, a plain `npm run deploy` is refused, so the live Worker is deployed from a copy of `wrangler.jsonc` with `"crons": []`. With a free cron slot (or Workers Paid), a plain `npm run deploy` turns the sweep back on.
+
+**Later change:** every step's sweep went from every 5 minutes to every 6 hours in the code, and is off on the live servers, because waking Neon every 5 minutes used up its free compute.
 
 ## Reflection
 

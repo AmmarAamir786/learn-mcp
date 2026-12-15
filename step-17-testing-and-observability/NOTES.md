@@ -52,6 +52,10 @@ See `OBSERVABILITY.md`. Every tool call logs one JSON line (tool, user ID, durat
 - every test;
 - the retrieval eval.
 
+## Scheduled event check: every 6 hours in the code, off on the live server
+
+The cron that re-announces events is only a backup for a lost queue message. It first ran every 5 minutes, which kept Neon awake all day (Neon sleeps after about 5 idle minutes) and used up the project's free compute, so the databases went offline. It is now every 6 hours in `wrangler.jsonc`, and switched off on the live server to save the free quota. New events are still sent straight away by the queue. A fresh `npm run deploy` turns the 6-hourly check back on.
+
 ## Reflection
 
 - **What I learned:** I learned that tests and evals catch different problems. Tests check that my code is correct, including that one company can't see another's data. Evals check that the model picks the right tool from my descriptions: my automated run chose the right tool 30 out of 30 times, and I changed one tool description along the way. I also learned that a log line should hold IDs, durations and outcomes but never a tool's arguments or results, and that an architecture check stops a shortcut before it becomes a bug.

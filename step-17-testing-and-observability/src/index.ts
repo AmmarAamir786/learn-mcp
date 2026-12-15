@@ -102,7 +102,7 @@ export default {
     if (batch.queue.includes("-events")) return consumeEvents(batch as MessageBatch<EventsMessage>);
     await consumeImports(batch as MessageBatch<ImportMessage>);
   },
-  // Every 5 minutes: re-announce every company, so no event waits for ever if its queue message was lost.
+  // Every 6 hours: re-announce every company, so no event waits for ever if its queue message was lost.
   async scheduled(_controller, _env, ctx) {
     ctx.waitUntil(announceAllCompanies());
   },

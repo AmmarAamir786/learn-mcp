@@ -37,11 +37,11 @@ create_order ─ one transaction ─► orders + order_items + event_outbox row
                                     │ after the commit
                                     ▼
                     queue learn-mcp-step-15-events ─► consumer ─► signed webhook POSTs
-                    (+ a cron every 5 minutes re-announces every company)
+                    (+ a cron every 6 hours re-announces every company)
 ```
 
 - A **rolled-back order never sends an event**: its outbox row rolls back with it.
-- A **failed send after the commit never loses an event**: the row stays unpublished until a queue message, or the 5-minute cron, publishes it.
+- A **failed send after the commit never loses an event**: the row stays unpublished until a queue message, or the 6-hourly cron, publishes it.
 - A **slow webhook never slows `create_order`**: the queue does the sending.
 - **Duplicates:** every event has a stable `eventId`. The company's Durable Object records each (subscription, event) pair it delivered, so a re-announced or redelivered message never sends the same event twice (a test re-announces and checks). The `webhook-id` header is also the same on every retry, so receivers can drop copies too.
 
@@ -73,6 +73,10 @@ The step asked me to choose between two places:
 - **`order.created`:** "Create an order for Zain Store: 1 Cooking Oil 1L." Then call `list_recent_events`, or poll.
 - **`sales.threshold_reached`:** as an admin, set the threshold just above this month's sales ("set our sales threshold to …"). Then create one more order. `list_recent_events` shows it once.
 - **Webhooks:** subscribe a test endpoint (for example a webhook.site URL that echoes the challenge) with the MCP Inspector's request panel, then create an order.
+
+## Scheduled event check: every 6 hours in the code, off on the live server
+
+The cron that re-announces events is only a backup for a lost queue message. It first ran every 5 minutes, which kept Neon awake all day (Neon sleeps after about 5 idle minutes) and used up the project's free compute, so the databases went offline. It is now every 6 hours in `wrangler.jsonc`, and switched off on the live server to save the free quota. New events are still sent straight away by the queue. A fresh `npm run deploy` turns the 6-hourly check back on.
 
 ## Reflection
 

@@ -3,7 +3,7 @@
 //   create_order ─(same transaction)─► event_outbox ─► queue learn-mcp-step-15-events ─► consumer ─► webhooks
 //                                           ▲                                                (signed POSTs)
 //                         events/poll reads it directly; list_recent_events is the fallback tool.
-//   A cron every 5 minutes re-announces every company, so an event whose queue message was lost still goes out.
+//   A cron every 6 hours re-announces every company, so an event whose queue message was lost still goes out.
 //
 // Two event types:
 //   order.created            { order_id, customer, total }             (a customer's name, never their email)

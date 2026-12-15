@@ -56,8 +56,9 @@
   },
   // The generate_sales_report Workflow: a durable job with steps, retries and a wait for approval.
   "workflows": [{ "name": "learn-mcp-step-17-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
-  // Every 5 minutes, re-announce every company's events (see src/events.ts).
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // Every 6 hours, re-announce every company's events (see src/events.ts). It is only a backup for a lost queue
+  // message. Every 5 minutes would keep Neon awake all day (it sleeps after 5 idle minutes) and use up its free quota.
+  "triggers": { "crons": ["0 */6 * * *"] },
   // Workers AI, for embeddings with the bge-m3 model (search by meaning).
   "ai": { "binding": "AI" },
   // The server's public address. On this computer, .dev.vars replaces it with localhost.
