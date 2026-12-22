@@ -1,0 +1,17 @@
+{
+  "about": "Twelve questions, six per company: five the company's policies answer and one they don't. 'expect' is the document and rule number that answers it, or 'abstain' when the policies don't cover it. npm run eval:retrieval loads policies/company-a and policies/company-b into two test companies and checks each question.",
+  "questions": [
+    { "company": "a", "question": "How big a discount can I give without asking my manager?", "expect": { "document": "discounts", "line": 1 } },
+    { "company": "a", "question": "A shop wants to send back a box they haven't opened. How long do they have?", "expect": { "document": "returns", "line": 1 } },
+    { "company": "a", "question": "Can a brand new customer buy on credit?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "company": "a", "question": "What happens if an invoice is paid late?", "expect": { "document": "credit-terms", "line": 3 } },
+    { "company": "a", "question": "Some bottles arrived broken and leaking. What should the customer do?", "expect": { "document": "returns", "line": 2 } },
+    { "company": "a", "question": "What is the company's policy on staff parking?", "expect": "abstain" },
+    { "company": "b", "question": "How big a discount can I give without asking my manager?", "expect": { "document": "discounts", "line": 1 } },
+    { "company": "b", "question": "Can a customer return an opened packet of tea?", "expect": { "document": "returns", "line": 3 } },
+    { "company": "b", "question": "How many days does a customer have to pay an invoice?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "company": "b", "question": "Who pays to collect returned goods?", "expect": { "document": "returns", "line": 5 } },
+    { "company": "b", "question": "Do weekly customers get any discount?", "expect": { "document": "discounts", "line": 4 } },
+    { "company": "b", "question": "What laptop should I buy for the office?", "expect": "abstain" }
+  ]
+}
