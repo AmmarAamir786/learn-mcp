@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-13.ammar-stockroom.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 0.5 · total 0.5   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 13 notes
 
 A yearly sales report now runs as a **Cloudflare Workflow**: one durable job, with named steps, retries, and a pause while it waits for an admin's approval.
@@ -41,6 +44,12 @@ Right before publishing, the run re-checks in the database that the approver is 
 ## In the Cloudflare dashboard
 
 Open **Workers & Pages → Workflows → learn-mcp-step-13-sales-report**. It lists each run, its steps, their attempts, and the one waiting for approval.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

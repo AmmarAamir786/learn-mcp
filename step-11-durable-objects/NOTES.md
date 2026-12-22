@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-11.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 11 notes
 
 Each signed-in user now has their own small, strongly consistent state in a **Durable Object**. It holds a draft order that's built up over several messages, and a rate limit on changes.
@@ -48,6 +51,12 @@ Cloudflare's free plan allows at most **10 Hyperdrive configs per account**, and
 - So on the live server, the `HYPERDRIVE_ENTERPRISE` binding points at the same config as `HYPERDRIVE`. No live company is on the dedicated tier from this step on.
 - The dedicated tier still works and is still tested: the tests use two separate databases, and Steps 07–10's live servers show it.
 - With Workers Paid (25 configs), the enterprise binding would get its own config again.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

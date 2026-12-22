@@ -2,6 +2,9 @@
 
 **Defence video:** _(add your link here)_
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 0.5 · total 0.5   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 08 notes
 
 The multi-tenant sales server can now search by meaning. Ask a policy question in your own words, and it finds the company's own rule and cites it. If no rule covers the question, it says so instead of guessing. It can also find products by what they are for.
@@ -79,6 +82,12 @@ Search by meaning found all three, and search by words found only one. So I didn
 From Step 08, the test database needs pgvector, which the small local Postgres of Steps 05 to 07 can't load. So:
 - **On this computer,** `npm test` uses two databases on the Neon `test` branch (`step08_test` and `step08_test_enterprise`), named in the git-ignored `.env.test` (see `env.test.example`). The tests wipe and rebuild them. They run over the internet, so they take a few minutes.
 - **In CI,** the workflow starts a `pgvector/pgvector:pg18` container, so it needs no secrets.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

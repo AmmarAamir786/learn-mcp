@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-06.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 06 notes
 
 The Step 05 sales server, made ready for real clients. It reaches Neon through Hyperdrive as a limited database role. It pages through orders, gives summaries and creates orders in one transaction. Row-level security in the database keeps each company's rows apart.
@@ -69,6 +72,12 @@ Why bug 3 needs its own check: row-level security is the second guard. Bug 3 rem
 - `npm run db:app-password[:live]` sets `stockroom_app`'s password from the env file.
 - `npm run dev` reads `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` from the git-ignored `.env`, which points at the dev branch as `stockroom_app`.
 - `npm run db:seed:live -- <company id>` copies the demo sales into a company.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

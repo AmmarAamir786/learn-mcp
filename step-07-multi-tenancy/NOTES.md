@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-07.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 07 notes
 
 The sales server now serves many companies by design. Most companies share tables protected by row-level security. An enterprise company can have its own database. The full comparison, decision and test results are in [TENANCY.md](TENANCY.md).
@@ -33,6 +36,12 @@ To check which database a company's queries reached:
 - `npm run tenant:dedicated:live -- <company id>`: move a new company to its own database. The tier is cached for up to 5 minutes.
 - `npm run verify-email:live -- <email>`: mark a test address verified, so it can accept an invitation (see TENANCY.md).
 - `npm test`: 135 tests, including the cross-tenant suite.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

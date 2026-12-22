@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Client } from "pg";
+// Tools and helpers use this type for the client forTenant() hands them, so only this file imports the driver.
+export type { Client };
 import { span } from "./observe";
 import type { DatabaseBinding, TenantContext, TierRow } from "./tenant";
 

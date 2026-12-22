@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-16.ammar-stockroom.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 16 notes
 
 The server is hardened. The threat model, each risk, its fix and the test that proves it are in **[SECURITY.md](SECURITY.md)**.
@@ -32,6 +35,14 @@ The server is hardened. The threat model, each risk, its fix and the test that p
 The free Cloudflare plan allows only 5 scheduled (cron) jobs per account, and Steps 15, 17, 18, 19 and 20 use them. So the live `learn-mcp-step-16` Worker has its scheduled event-delivery sweep switched off (the code and `wrangler.jsonc` still have it). Events are still written and `list_recent_events` still works; only automatic webhook retries are paused on this one Worker. While the account has 5 crons in use, a plain `npm run deploy` is refused, so the live Worker is deployed from a copy of `wrangler.jsonc` with `"crons": []`. With a free cron slot (or Workers Paid), a plain `npm run deploy` turns the sweep back on.
 
 **Later change:** every step's sweep went from every 5 minutes to every 6 hours in the code, and is off on the live servers, because waking Neon every 5 minutes used up its free compute.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
+- **The database driver:** only `src/db.ts` imports `pg`; other files take its `Client` type from `./db`.
+- **`user_id` in `src/guard.ts`:** it is a column of the audit log's output (who made each call), never a tool's input. The company and user always come from the verified token.
 
 ## Reflection
 

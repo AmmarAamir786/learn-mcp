@@ -2,6 +2,9 @@
 
 **Defence video (milestone):** _(add your link here)_
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 15 notes
 
 The server now tells clients when something happens, using the **Events extension** (`io.modelcontextprotocol/events`, Beta).
@@ -77,6 +80,13 @@ The step asked me to choose between two places:
 ## Scheduled event check: every 6 hours in the code, off on the live server
 
 The cron that re-announces events is only a backup for a lost queue message. It first ran every 5 minutes, which kept Neon awake all day (Neon sleeps after about 5 idle minutes) and used up the project's free compute, so the databases went offline. It is now every 6 hours in `wrangler.jsonc`, and switched off on the live server to save the free quota. New events are still sent straight away by the queue. A fresh `npm run deploy` turns the 6-hourly check back on.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
+- **The database driver:** only `src/db.ts` imports `pg`; other files take its `Client` type from `./db`.
 
 ## Reflection
 

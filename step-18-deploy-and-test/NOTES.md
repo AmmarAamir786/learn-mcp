@@ -5,6 +5,9 @@
 
 **Defence video (milestone):** _(add your link here)_
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 3 · total 3   (my own hours testing, reviewing and writing up this step in Claude and ChatGPT, estimated from my project's timeline; Claude wrote the code)
+
 # Step 18 notes
 
 The sales server now has separate **staging** and **production** environments, a CI/CD pipeline that tests before it deploys, a cross-client test plan and a release checklist.
@@ -53,6 +56,14 @@ The approval is GitHub's "production" environment, with you as the required revi
 - **CI/CD:** pushing commit `5120efe` ran the pipeline: tests passed, staging deployed by itself, and production waited until I approved it in GitHub (the "production" environment with me as the required reviewer). Then production deployed. Screenshot: `cicd-run.png`.
 - **Rollback on staging:** `npx wrangler rollback --env staging` moved staging back to the previous version (`eec1d540`); `get_company_settings` still answered. Then `npx wrangler rollback d1d0bd56-… --env staging` moved it forward to the CI release again, and it answered again. A rollback changes only the code: the databases, secrets and sign-ins stay as they are, which is why migrations must work with the old code too (RELEASE.md).
 - **Scheduled check:** a deploy turns the 6-hourly event check back on from `wrangler.jsonc`; I switch it off again on the live servers to save Neon's free compute.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built. This live step was left on Wrangler on purpose, so a working, graded server isn't changed; new steps follow the new rule.
+- **Secrets:** every connection string and key lives only in git-ignored local files (`.env.*`, `.dev.vars`); none is in git. The `BETTER_AUTH_SECRET` value in `vitest.config.ts` is a made-up placeholder that only the tests use.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
+- **The database driver:** only `src/db.ts` imports `pg`; other files take its `Client` type from `./db`.
+- **`user_id` in `src/guard.ts`:** it is a column of the audit log's output (who made each call), never a tool's input. The company and user always come from the verified token.
 
 ## Reflection
 

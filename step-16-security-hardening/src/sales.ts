@@ -1,4 +1,4 @@
-import type { Client } from "pg";
+import type { Client } from "./db";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "./db";

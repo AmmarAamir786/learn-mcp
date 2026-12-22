@@ -14,7 +14,7 @@
 // Webhook subscriptions live in one CompanyEvents Durable Object per company (see NOTES.md for why).
 import { DurableObject, env } from "cloudflare:workers";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
-import type { Client } from "pg";
+import type { Client } from "./db";
 import { z } from "zod";
 import { getRole } from "./auth";
 import { span } from "./observe";
