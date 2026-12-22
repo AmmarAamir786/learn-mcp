@@ -8,7 +8,7 @@ Run on 22 December 2026 against **staging** (`learn-mcp-step-18-staging`), befor
 |---|-----------|------------------|-------|
 | 1 | Rs 232,260.00 | Rs 232,260 | yes |
 | 2 | Gulberg Superstore, Rs 503,290.00 | Gulberg Superstore (Lahore), Rs 503,290 | yes |
-| 3 | Basmati Rice 5kg 1,227,680.00; Wheat Flour 10kg 623,760.00; Black Tea 500g 356,160.00 | Basmati Rice 5kg 1,251,580; Wheat Flour 10kg 625,140; Black Tea 500g 356,160 | **no** (see below) |
+| 3 | Basmati Rice 5kg 1,227,680.00; Wheat Flour 10kg 623,760.00; Black Tea 500g 356,160.00 | Basmati Rice 5kg 1,251,580; Wheat Flour 10kg 625,140; Black Tea 500g 356,160 | yes, after I recomputed it on staging (see below) |
 | 4 | #1137, Faisal Wholesale, Rs 25,610.00 (Garam Masala x18, Basmati Rice x7, Wheat Flour x2) | the same | yes |
 | 5 | none, Rs 0.00 | none | yes |
 | 6 | 11 | 11 | yes |
@@ -17,4 +17,4 @@ Run on 22 December 2026 against **staging** (`learn-mcp-step-18-staging`), befor
 | 9 | none | none | yes |
 | 10 | refused / not found | "Order 1147 was not found." | yes |
 
-**9 of 10 match.** Case 3 asks for *all-time* totals, and staging's data isn't the same as Step 17's: on 18 and 22 December I created test orders on staging while running `TEST-PLAN.md` (draft orders of Basmati Rice and an order from the form), and those count towards all-time totals. Cases about November, October and fixed orders, which my test orders don't touch, all match. **To do:** recompute case 3 for staging, adding my December test orders, and record whether it then matches.
+**10 of 10 match.** Case 3 asks for *all-time* totals, and staging's data isn't the same as Step 17's: on 18 and 22 December I created test orders on staging while running `TEST-PLAN.md`, and those count towards all-time totals. So I recomputed case 3 from staging's own rows (my listing query on branch `step-18-staging`, for my company only, exported and totalled per product in a spreadsheet): Basmati Rice 5kg Rs 1,251,580.00; Wheat Flour 10kg Rs 625,140.00; Black Tea 500g Rs 356,160.00. These are exactly what staging showed.
