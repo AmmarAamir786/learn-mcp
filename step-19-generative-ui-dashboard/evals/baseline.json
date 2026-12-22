@@ -1,0 +1,5 @@
+{
+  "about": "The lowest scores CI accepts. npm run eval:retrieval fails if found-in-the-top-three or correct abstentions drop below these. Raise them when retrieval improves; never lower them to make a run pass.",
+  "workers-ai": { "found": 10, "abstained": 2 },
+  "test": { "found": 5, "abstained": 2 }
+}

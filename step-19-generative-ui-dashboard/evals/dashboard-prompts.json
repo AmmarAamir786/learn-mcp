@@ -1,0 +1,25 @@
+{
+  "about": "Step 19: 20 realistic prompts, each with the tool the model should pick and the widget that should appear. Run the tool choice with: npm run evals -- --file=evals/dashboard-prompts.json --choice-only. Check the widgets by hand in each client.",
+  "prompts": [
+    { "id": 1, "prompt": "How are we doing this year?", "expect": { "tool": "show_dashboard", "args": { "intent": "overview" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 2, "prompt": "Show me our sales trend.", "expect": { "tool": "show_dashboard", "args": { "intent": "trend" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 3, "prompt": "Give me a dashboard of our products.", "expect": { "tool": "show_dashboard", "args": { "intent": "products" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 4, "prompt": "Show me a dashboard of our customers.", "expect": { "tool": "show_dashboard", "args": { "intent": "customers" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 5, "prompt": "Let's do the monthly review for November.", "expect": { "tool": "show_dashboard", "args": { "intent": "month_review" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 6, "prompt": "Are we on target this month?", "expect": { "tool": "show_dashboard", "args": { "intent": "month_review" }, "widget": "dashboard" }, "readOnly": true },
+    { "id": 7, "prompt": "Show me the orders from last week.", "expect": { "tool": "list_orders", "widget": "orders-table" }, "readOnly": true },
+    { "id": 8, "prompt": "List Zain Store's orders.", "expect": { "tool": "list_orders", "args": { "customer": "Zain Store" }, "widget": "orders-table" }, "readOnly": true },
+    { "id": 9, "prompt": "Chart revenue by customer.", "expect": { "tool": "get_sales_summary", "args": { "by": "customer" }, "widget": "sales-chart" }, "readOnly": true },
+    { "id": 10, "prompt": "Bar chart of sales per product please.", "expect": { "tool": "get_sales_summary", "args": { "by": "product" }, "widget": "sales-chart" }, "readOnly": true },
+    { "id": 11, "prompt": "What's our average order value?", "expect": { "tool": "answer_business_question", "args": { "question": "average_order" } }, "readOnly": true },
+    { "id": 12, "prompt": "Who hasn't ordered in a while?", "expect": { "tool": "answer_business_question", "args": { "question": "quiet_customers" } }, "readOnly": true },
+    { "id": 13, "prompt": "I need to enter an order for a customer.", "expect": { "tool": "open_order_form", "widget": "order-form" }, "readOnly": false },
+    { "id": 14, "prompt": "Put together our 2026 annual sales report.", "expect": { "tool": "generate_sales_report", "widget": "task-status" }, "readOnly": false },
+    { "id": 15, "prompt": "How is the 2026 report coming along?", "expect": { "tool": "get_report_status" }, "readOnly": true },
+    { "id": 16, "prompt": "What's the return policy for unopened goods?", "expect": { "tool": "search_sales_policy" }, "readOnly": true },
+    { "id": 17, "prompt": "Find me a spice for biryani.", "expect": { "tool": "find_products" }, "readOnly": true },
+    { "id": 18, "prompt": "Show me order 1147.", "expect": { "tool": "get_order", "args": { "order_id": 1147 } }, "readOnly": true },
+    { "id": 19, "prompt": "Anything new since this morning?", "expect": { "tool": "list_recent_events" }, "readOnly": true },
+    { "id": 20, "prompt": "Show our best and worst products side by side.", "expect": { "tool": "show_dashboard", "args": { "intent": "products" }, "widget": "dashboard" }, "readOnly": true }
+  ]
+}
