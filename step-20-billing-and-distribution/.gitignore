@@ -1,0 +1,4 @@
+dist/
+# Made by npm run build:widgets from widgets/
+src/widgets.generated.ts
+src/skills.generated.ts
