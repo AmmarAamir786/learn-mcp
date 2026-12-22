@@ -30,6 +30,8 @@ push ──► test (typecheck, architecture check, all tests, retrieval eval)
 main ──► deploy staging ──► eval against staging (must pick the right tool ≥ 90%) ──► [you approve] ──► deploy production
 ```
 
+The eval step needs a fresh `STAGING_MCP_TOKEN` secret (a test user's token lasts about an hour), so without one it is skipped with a notice, and the run carries on.
+
 The approval is GitHub's "production" environment, with you as the required reviewer. The secrets it needs are listed at the top of the workflow file.
 
 ## Files
@@ -40,14 +42,20 @@ The approval is GitHub's "production" environment, with you as the required revi
 
 ## Left for Ammar
 
-1. Free up Cloudflare (D1 limit) and Neon (branch limit), then run `npm run setup:staging` and `npm run setup:production`. I can run these for you.
-2. Add the GitHub secrets and the "production" environment.
-3. Run `TEST-PLAN.md` in the three clients.
-4. Do the practice rollback in `RELEASE.md`, and paste its output here.
+1. ~~Free up Cloudflare and Neon, then set up staging and production.~~ Done: staging on Cloudflare account 3, production on account 2, both on Neon project `learn-mcp-3`.
+2. ~~Add the GitHub secrets and the "production" environment.~~ Done.
+3. ~~Run `TEST-PLAN.md` in the clients.~~ Done on staging and production in claude.ai and ChatGPT (results at the end of `TEST-PLAN.md`).
+4. ~~Do the practice rollback.~~ Done (below).
 5. Record the defence video.
+
+## Release practice (22 December 2026)
+
+- **CI/CD:** pushing commit `5120efe` ran the pipeline: tests passed, staging deployed by itself, and production waited until I approved it in GitHub (the "production" environment with me as the required reviewer). Then production deployed. Screenshot: `cicd-run.png`.
+- **Rollback on staging:** `npx wrangler rollback --env staging` moved staging back to the previous version (`eec1d540`); `get_company_settings` still answered. Then `npx wrangler rollback d1d0bd56-… --env staging` moved it forward to the CI release again, and it answered again. A rollback changes only the code: the databases, secrets and sign-ins stay as they are, which is why migrations must work with the old code too (RELEASE.md).
+- **Scheduled check:** a deploy turns the 6-hourly event check back on from `wrangler.jsonc`; I switch it off again on the live servers to save Neon's free compute.
 
 ## Reflection
 
-- **What I learned:**
-- **What was hard, and how I got past it:**
-- **What I will learn next on my own:**
+- **What I learned:** All of this CI/CD was new to me. I learned that a push can run my tests, deploy to staging automatically, run an eval against staging (when a fresh test token is set) and then wait for my approval before deploying to production. Staging and production have their own databases, secrets and queues, so testing can't touch real data. I also learned from a practice rollback that only the code goes back: the databases, secrets and sign-ins stay as they are, so a migration has to work with the old code too.
+- **What was hard, and how I got past it:** The hardest part was that I had never set up a pipeline before, with GitHub secrets, a production environment and a required reviewer. Free-plan limits made it harder, because a second set of databases and resources didn't fit where I had been working. I got past it by putting staging and production on separate Cloudflare accounts, moving the Neon branches to a new project when the old one ran out of free compute, and going through the setup one piece at a time until a push ran the whole pipeline.
+- **What I will learn next on my own:** I will learn how to release gradually to a small share of users first, how to add a custom domain, and how to set up alerts so I hear about a failing release without having to look for it.
