@@ -1,0 +1,93 @@
+# Step 21 CI/CD (Stockroom Inventory): every push runs the tests; a push to main deploys to STAGING, runs the eval against
+# staging, then waits for a person to approve the PRODUCTION deploy (GitHub "production" environment).
+#
+# Set up once on GitHub (repo Settings):
+#   Secrets and variables → Actions → secrets:
+#     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID                  the PRODUCTION account (account 2)
+#     STAGING_CLOUDFLARE_API_TOKEN, STAGING_CLOUDFLARE_ACCOUNT_ID  the STAGING account (account 3)
+#     ANTHROPIC_API_KEY      for the eval (it costs a little per run)
+#     STAGING_MCP_TOKEN      a test user's access token for the staging server (see RELEASE.md)
+#   Environments → New environment "production" → Required reviewers: yourself. That is the manual approval.
+name: Step 21 CI/CD (Stockroom Inventory)
+
+on:
+  push:
+    paths: ["step-21-capstone-mcp-app/**", ".github/workflows/step-21-cicd.yml"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: step-21-capstone-mcp-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_OWNER_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      TEST_APP_PASSWORD: a-made-up-password-that-only-ci-uses
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Placeholder secrets, so "wrangler types" knows their names
+        run: cp .dev.vars.example .dev.vars
+      - run: npm run typecheck
+      - run: bash scripts/check-architecture.sh
+      - run: npm test
+
+  staging:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - run: npx wrangler d1 migrations apply DB --remote --env staging
+      - run: npm run deploy:staging
+      - name: Eval against staging (blocks the release if fewer than 90% of prompts pick the right tool)
+        run: |
+          if [ -z "$MCP_TOKEN" ] || [ -z "$ANTHROPIC_API_KEY" ]; then echo "::notice::Eval skipped: set ANTHROPIC_API_KEY and a fresh STAGING_MCP_TOKEN to run it."; exit 0; fi
+          npm run evals -- --choice-only --min-pass=0.9
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MCP_URL: https://learn-mcp-step-21-staging.ammar-stockroom2.workers.dev/mcp
+          MCP_TOKEN: ${{ secrets.STAGING_MCP_TOKEN }}
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    # The "production" environment's required reviewers must approve before this job starts.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - run: npx wrangler d1 migrations apply DB --remote --env production
+      - run: npm run deploy:production

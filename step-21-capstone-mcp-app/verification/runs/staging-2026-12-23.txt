@@ -1,0 +1,18 @@
+T3 low list: Basmati Rice 5kg 10/20, Cooking Oil 1L 25/40, Dish Soap 1L 9/15, Red Chilli Powder 200g 26/30 (count 4)
+T2 rice before: 10
+T2 sell 11: [error] That would leave -1 bag of Basmati Rice 5kg. There are only 10. Record a count first if the records are wrong.
+T2 rice after: 10
+T1 sell 4: Basmati Rice 5kg: -4. Now 6 bag on hand.
+T1 rice after: 6
+T8 rice movements (newest first?): [{"date":"2026-12-23","time":"17:22","quantity":-4,"reason":"sale","note":"","po_id":null,"by":"oracle21s-b"},{"date":"2026-12-21","time":"17:22","quantity":-70,"reason":"sale","note":"Sales this month","po_id":null,"by":"sample data"},{"date":"2026-11-23","time":"17:22","quantity":80,"reason":"count","note":"Opening count","po_id":null,"by":"sample data"}]
+T7 PO #5003 created 2026-12-23, expected 2026-12-28
+T4 staff approve: [error] 403 Forbidden: only a manager (company admin) can do this. Ask a manager of your company.
+T4 statuses before 5003:pending_approval / after 5003:pending_approval / changed: 0
+T6 order rice again: [error] Nothing was created, because some of these products are already on an open order: / - PO #5003 to Punjab Grain Traders (pending_approval): Basmati Rice 5kg 60 / Show this to the user. Only if they still want a second order, call again with even_if_already_ordered: true.
+T6 open orders now: 1
+T5 rice before: 10
+T5 owner approves: Approval sent for PO #5003. It will be sent to Punjab Grain Traders in a moment.
+T5 receive: Received PO #5003: +60 Basmati Rice 5kg.
+T5 rice after receive: 70
+T5 receive again: [error] Purchase order 5003 is received. Only a sent order can be received.
+T5 rice after second receive: 70

@@ -25,3 +25,6 @@ hyperdrive.json
 # Python caches from the bootcamp skills
 __pycache__/
 *.pyc
+
+# Extra Cloudflare account keys for this fork (never commit)
+cloudflare-account-*.env

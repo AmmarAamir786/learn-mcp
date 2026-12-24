@@ -1,0 +1,25 @@
+T3 low list: Basmati Rice 5kg 10/20, Cooking Oil 1L 25/40, Dish Soap 1L 9/15, Red Chilli Powder 200g 26/30 (count 4)
+T2 rice before: 10
+T2 sell 11: [error] That would leave -1 bag of Basmati Rice 5kg. There are only 10. Record a count first if the records are wrong.
+T2 rice after: 10
+T1 sell 4: Basmati Rice 5kg: -4. Now 6 bag on hand.
+T1 rice after: 6
+T8 rice movements (newest first?): [{"date":"2026-12-23","quantity":-4,"reason":"sale","note":"","po_id":null},{"date":"2026-12-21","quantity":-70,"reason":"sale","note":"Sales this month","po_id":null},{"date":"2026-11-23","quantity":80,"reason":"count","note":"Opening count","po_id":null}]
+T7 PO #5012 created 2026-12-23, expected 2026-12-28
+T4 staff approve: [error] 403 Forbidden: only a manager (company admin) can do this. Ask a manager of your company.
+T4 statuses before 5012:pending_approval / after 5012:pending_approval / changed: 0
+T6 order rice again: [error] Nothing was created, because some of these products are already on an open order: / - PO #5012 to Punjab Grain Traders (pending_approval): Basmati Rice 5kg 60 / Show this to the user. Only if they still want a second order, call again with even_if_already_ordered: true.
+T6 open orders now: 1
+T5 rice before: 10
+T5 owner approves: Approval sent for PO #5012. It will be sent to Punjab Grain Traders in a moment.
+T5 receive: Received PO #5012: +60 Basmati Rice 5kg.
+T5 rice after receive: 70
+T5 receive again: [error] Purchase order 5012 is received. Only a sent order can be received.
+T5 rice after second receive: 70
+# Test 8 rerun after the fix (fresh company):
+sell 4: Basmati Rice 5kg: -4. Now 6 bag on hand.
+entries before 2, after 3
+RICE-5KG Basmati Rice 5kg: 6 bag on hand (reorder at 20).
+- 2026-12-23 17:12 UTC, oracle21-c: sale -4 
+- 2026-12-21 17:11 UTC, sample data: sale -70 Sales this month
+- 2026-11-23 17:11 UTC, sample data: count +80 Opening count

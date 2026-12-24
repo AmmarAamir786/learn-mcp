@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Stockroom Inventory (the capstone). The settings at the top are for this computer and the tests;
+  // "env" below has staging and production, each with its own Worker and resources.
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  // Better Auth: users, companies (tenants) and roles (admin = manager, member = staff).
+  "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-21-auth", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  // Neon (its own project or branch), reached only through Hyperdrive as stockroom_app, caching OFF.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  // Company settings, cached under org:<orgId>:settings.
+  "kv_namespaces": [{ "binding": "CACHE", "id": "00000000000000000000000000000000" }],
+  // Extra 1: per-user state (a purchase-order draft and a write rate limit), named org:<orgId>:user:<userId>.
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // Extra 2: purchase-order approval, with waits for the manager and the delivery.
+  "workflows": [{ "name": "learn-mcp-step-21-po-approval", "binding": "PO_APPROVAL", "class_name": "PurchaseOrderApproval" }],
+  "vars": { "BETTER_AUTH_URL": "http://localhost:8787" },
+  // Secrets per environment: npx wrangler secret put BETTER_AUTH_SECRET / REQUEST_STATE_KEY --env <name>
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.ammar-stockroom2.workers.dev" },
+      "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-21-staging-auth", "database_id": "2e8a493c-b662-48fd-8926-408a8925654b", "migrations_dir": "migrations" }],
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "2aee83c6a4ea463a861f07757d677268" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "bd65647d925f41f69e43689712b67ea0" }],
+      "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+      "workflows": [{ "name": "learn-mcp-step-21-staging-po-approval", "binding": "PO_APPROVAL", "class_name": "PurchaseOrderApproval" }]
+    },
+    "production": {
+      "name": "learn-mcp-step-21",
+      "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-21.ammar-stockroom.workers.dev" },
+      "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-21-auth", "database_id": "f9005871-e92e-4c1c-9b26-660ada487a33", "migrations_dir": "migrations" }],
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "c1dd02effff94e7994dec827036813bd" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "b250c96c7c6b4c15a276ada2f1eda779" }],
+      "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+      "workflows": [{ "name": "learn-mcp-step-21-po-approval", "binding": "PO_APPROVAL", "class_name": "PurchaseOrderApproval" }]
+    }
+  },
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true }, "traces": { "enabled": true } }
+}

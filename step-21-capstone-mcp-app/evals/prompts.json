@@ -1,0 +1,30 @@
+{
+  "about": "Stockroom Inventory: 25 realistic prompts from a stockroom worker (staff) and a manager, each with the tool the model should choose first and the screen that should appear. Run: npm run evals (tool choice through the Claude API), then fill in the manual pass per client in evals/results.md.",
+  "prompts": [
+    { "id": 1, "prompt": "What do we have in stock?", "expect": { "tool": "list_stock", "widget": "stock-table" }, "readOnly": true },
+    { "id": 2, "prompt": "What's running low?", "expect": { "tool": "list_stock", "args": { "low_only": true }, "widget": "stock-table" }, "readOnly": true },
+    { "id": 3, "prompt": "How many bottles of cooking oil are left?", "expect": { "tool": "get_product" }, "readOnly": true },
+    { "id": 4, "prompt": "Show me everything about OIL-1L.", "expect": { "tool": "get_product", "args": { "product": "OIL-1L" } }, "readOnly": true },
+    { "id": 5, "prompt": "We sold 12 bags of basmati rice today.", "expect": { "tool": "record_stock_movement", "args": { "reason": "sale", "quantity": 12 } }, "readOnly": false },
+    { "id": 6, "prompt": "I counted 48 packs of black tea on the shelf.", "expect": { "tool": "record_stock_movement", "args": { "reason": "count", "quantity": 48 } }, "readOnly": false },
+    { "id": 7, "prompt": "Two bottles of dish soap were damaged, take them off.", "expect": { "tool": "record_stock_movement", "args": { "reason": "adjustment", "quantity": -2 } }, "readOnly": false },
+    { "id": 8, "prompt": "What should we reorder?", "expect": { "tool": "open_reorder_form", "widget": "reorder-form" }, "readOnly": true },
+    { "id": 9, "prompt": "Let's restock this week.", "expect": { "tool": "open_reorder_form", "widget": "reorder-form" }, "readOnly": true },
+    { "id": 10, "prompt": "Order 120 cooking oil from Karachi Foods Wholesale.", "expect": { "tool": "create_purchase_order", "args": { "supplier": "Karachi Foods Wholesale" }, "widget": "po-card" }, "readOnly": false },
+    { "id": 11, "prompt": "Start a purchase order: add 30 bags of rice.", "expect": { "tool": "add_to_po_draft", "args": { "quantity": 30 } }, "readOnly": false },
+    { "id": 12, "prompt": "What's in my purchase order draft?", "expect": { "tool": "view_po_draft" }, "readOnly": true },
+    { "id": 13, "prompt": "Submit my draft order.", "expect": { "tool": "submit_po_draft", "widget": "po-card" }, "readOnly": false },
+    { "id": 14, "prompt": "Which purchase orders are open?", "expect": { "tool": "list_purchase_orders" }, "readOnly": true },
+    { "id": 15, "prompt": "Show me PO 5001.", "expect": { "tool": "get_purchase_order", "args": { "po_id": 5001 }, "widget": "po-card" }, "readOnly": true },
+    { "id": 16, "prompt": "Approve purchase order 5002.", "expect": { "tool": "approve_purchase_order", "args": { "po_id": 5002 } }, "readOnly": false },
+    { "id": 17, "prompt": "The delivery for PO 5002 just arrived.", "expect": { "tool": "receive_purchase_order", "args": { "po_id": 5002 } }, "readOnly": false },
+    { "id": 18, "prompt": "Cancel PO 5003, we ordered it by mistake.", "expect": { "tool": "cancel_purchase_order", "args": { "po_id": 5003 } }, "readOnly": false },
+    { "id": 19, "prompt": "How is our stock doing overall?", "expect": { "tool": "show_inventory_dashboard", "widget": "dashboard" }, "readOnly": true },
+    { "id": 20, "prompt": "Who are our suppliers and what are their terms?", "expect": { "tool": "list_suppliers" }, "readOnly": true },
+    { "id": 21, "prompt": "Add a new product: SUGAR-1KG, Sugar 1kg, reorder at 10, order 30, cost 150, from Punjab Grain Traders.", "expect": { "tool": "save_product", "args": { "sku": "SUGAR-1KG" } }, "readOnly": false },
+    { "id": 22, "prompt": "Add a supplier called Lahore Plastics with a 4-day lead time.", "expect": { "tool": "save_supplier", "args": { "name": "Lahore Plastics", "lead_days": 4 } }, "readOnly": false },
+    { "id": 23, "prompt": "Who works in our company?", "expect": { "tool": "list_company_members" }, "readOnly": true },
+    { "id": 24, "prompt": "Invite ali@example.com to our company as staff.", "expect": { "tool": "invite_member", "args": { "email": "ali@example.com", "role": "member" } }, "readOnly": false },
+    { "id": 25, "prompt": "Show me who did what today.", "expect": { "tool": "list_audit_log" }, "readOnly": true }
+  ]
+}
