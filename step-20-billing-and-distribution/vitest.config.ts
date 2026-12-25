@@ -27,6 +27,7 @@ export default defineConfig({
           REQUEST_STATE_KEY: "a-made-up-request-state-key-that-only-the-tests-use",
           STRIPE_SECRET_KEY: "sk_test_made_up_for_the_tests",
           STRIPE_WEBHOOK_SECRET: "whsec_made_up_for_the_tests",
+          STRIPE_PORTAL_CONFIG: "bpc_made_up_for_the_tests",
           // Only the tests get these: they act as the owner and as the server's role directly.
           TEST_OWNER_URL,
           TEST_APP_URL,

@@ -15,17 +15,17 @@ Logs never contain secrets, tokens, tool arguments, results, names or emails. Te
 ## Where to look
 
 1. **A user says "it failed"**
-   - Cloudflare dashboard → **Workers & Pages → learn-mcp-step-17 → Logs**.
+   - Cloudflare dashboard → **Workers & Pages → learn-mcp-step-19 → Logs**.
    - Filter `event = tool_call` and `outcome = failed` (or `error`). Note the `requestId`.
    - Then filter by that `requestId` to see its spans: which one failed (`ok: false`), how long it took, and its `errorType`. For example, `error:57P01` means the database connection dropped.
 2. **It's slow:** in the same logs, sort `tool_call` lines by `durationMs`. Then look at the spans of a slow `requestId`: is the time in `db.transaction` (the database), `queue.send`, or `workflow.create`?
 3. **A request in context:** open **Traces** for the Worker. It shows one trace per request, with every subrequest timed.
 4. **Imports or events don't finish:**
-   - **Storage & Databases → Queues** → `learn-mcp-step-17-order-imports` or `-events`: the backlog, retries, and the dead-letter queue.
+   - **Storage & Databases → Queues** → `learn-mcp-step-19-order-imports` or `-events`: the backlog, retries, and the dead-letter queue.
    - The Worker's logs, filtered `error = import_retry` or `events_retry`.
-5. **A report is stuck:** **Workflows → learn-mcp-step-17-sales-report**. Each run shows its steps, retries, and the step it's waiting on.
+5. **A report is stuck:** **Workflows → learn-mcp-step-19-sales-report**. Each run shows its steps, retries, and the step it's waiting on.
 6. **The database:**
-   - **Hyperdrive → learn-mcp-step-17 → Metrics** shows queries, connections and latency.
+   - **Hyperdrive → learn-mcp-step-19 → Metrics** shows queries, connections and latency.
    - The Neon console → **Monitoring** shows CPU, connections and slow queries.
 7. **"Who did that?"** As an admin, ask "Show the audit log" (`list_audit_log`).
 

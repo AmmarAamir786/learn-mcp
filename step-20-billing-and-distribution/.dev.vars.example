@@ -7,3 +7,5 @@ REQUEST_STATE_KEY=replace-with-a-long-random-value
 # Stripe, TEST MODE only (a bootcamp-only Stripe account): Developers > API keys, and the webhook's signing secret
 STRIPE_SECRET_KEY=sk_test_replace_me
 STRIPE_WEBHOOK_SECRET=whsec_replace_me
+# The settings of Stripe's "change plan" page (npm run stripe:portal:live makes them)
+STRIPE_PORTAL_CONFIG=bpc_replace_me

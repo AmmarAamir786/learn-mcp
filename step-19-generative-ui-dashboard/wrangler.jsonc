@@ -8,7 +8,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-19-auth", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
   //   HYPERDRIVE: the shared database (Neon branch step-19, database neondb), for every shared-tier company.
-  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  //   HYPERDRIVE_ENTERPRISE: meant for an enterprise company's own database. The tests use two databases. Which live
+  //   environment really has two is said under "env" below and in NOTES.md.
   // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
   // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
   "hyperdrive": [
@@ -78,7 +79,7 @@
       "name": "learn-mcp-step-19-staging",
       "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-19-staging.ammar-stockroom.workers.dev", "EMBEDDER": "workers-ai" },
       "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-19-staging-auth", "database_id": "SET-BY-scripts/setup-environment.sh", "migrations_dir": "migrations" }],
-      // Neon branch step-19-staging: the shared database and the enterprise one, each through its own Hyperdrive config.
+      // Not created for this step (Step 18 has a staging server). The setup script would make two separate databases.
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "SET-BY-scripts/setup-environment.sh" },
         { "binding": "HYPERDRIVE_ENTERPRISE", "id": "SET-BY-scripts/setup-environment.sh" }
@@ -102,7 +103,8 @@
       "name": "learn-mcp-step-19",
       "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-19.ammar-stockroom.workers.dev", "EMBEDDER": "workers-ai" },
       "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-19-auth", "database_id": "9fb5d4a6-1aff-4cb1-a72b-756c75ef6c78", "migrations_dir": "migrations" }],
-      // Neon branch step-18: the shared database and the enterprise one, each through its own Hyperdrive config.
+      // Neon project learn-mcp-3. Both bindings use the SAME config, so the same database: the free plan's 10 configs on this
+      // account are used up (see NOTES.md). An enterprise company would not get its own database here.
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "320622084a2f4d039985d2f64e44e937" },
         { "binding": "HYPERDRIVE_ENTERPRISE", "id": "320622084a2f4d039985d2f64e44e937" }

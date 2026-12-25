@@ -12,7 +12,7 @@
 | Widgets: transparent background, `color-scheme` meta, the host's CSS tokens | ✅ `widget.css`, `useHostStyles`, `<meta name="color-scheme" content="light dark">` |
 | Touch targets ≥ 44 px, WCAG-AA contrast in both themes | ✅ `min-height: 44px` on buttons and fields. ⚠️ Contrast: check with a contrast checker in both themes |
 | Inline height ≤ 500 px, no nested scroll | ⚠️ A full orders page (50 rows) or the full products table can be taller. Keep the default page at 10 rows; consider a "show more" in place of long tables |
-| External links via `app.openLink`, with their origins declared | ✅ The plan widget uses `app.openLink`. ☐ Declare `https://learn-mcp-step-20…workers.dev` and `https://checkout.stripe.com` in the connector's allowed link URIs |
+| External links via `app.openLink`, with their origins declared | ✅ The plan widget uses `app.openLink`. ☐ Declare `https://learn-mcp-step-20…workers.dev` `https://checkout.stripe.com` and `https://billing.stripe.com` in the connector's allowed link URIs |
 | 3–5 PNG screenshots, ≥ 1000 px wide, the app's response only | ☐ Take them in claude.ai: the dashboard, the orders table, the order form, the plan widget, a cited policy answer |
 | Privacy policy and terms at public URLs | ☐ Drafts below. Host them, for example as `/privacy` and `/terms` pages |
 | A test account for reviewers | ☐ See the plan below |

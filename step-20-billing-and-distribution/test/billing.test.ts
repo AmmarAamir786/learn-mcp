@@ -22,11 +22,22 @@ beforeAll(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-// Stripe's API, faked: every Checkout session gets a new ID.
+// Stripe's API, faked: every Checkout session gets a new ID, and every subscription exists until it is canceled.
+const canceledInStripe: string[] = [];
+let portalForms: URLSearchParams[] = [];
 function fakeStripe() {
   const realFetch = globalThis.fetch;
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
+    const subscription = url.match(/^https:\/\/api\.stripe\.com\/v1\/subscriptions\/(\w+)$/)?.[1];
+    if (subscription) {
+      if (init?.method === "DELETE") canceledInStripe.push(subscription);
+      return Response.json({ id: subscription, status: canceledInStripe.includes(subscription) ? "canceled" : "active", customer: `cus_${subscription}`, items: { data: [{ id: `si_${subscription}`, price: { id: "price_test_pro" } }] } });
+    }
+    if (url === "https://api.stripe.com/v1/billing_portal/sessions") {
+      portalForms.push(init!.body as URLSearchParams);
+      return Response.json({ id: "bps_test", url: "https://billing.stripe.com/p/session/test" });
+    }
     if (url.startsWith("https://api.stripe.com/")) {
       const id = `cs_test_${crypto.randomUUID().slice(0, 8)}`;
       return Response.json({ id, url: `https://checkout.stripe.com/c/pay/${id}` });
@@ -95,6 +106,54 @@ test("the same event twice changes the plan once, and an older event can't undo 
   expect(await plan(adminB)).toBe("Free");
 });
 
+// Found in my own review: this used to start a second subscription, and the first one ending dropped the company to Free.
+test("Pro to Business changes the same subscription, and never starts a second one", async () => {
+  const token = (await connect("billing-change@example.com")).token;
+  const session = sessionIn((await upgrade(token)).content[0].text);
+  const subscription = `sub_${session}`;
+  expect((await deliver(completed(session, 4000))).text).toBe("applied");
+  expect(await plan(token)).toBe("Pro");
+  expect((await upgrade(token, "pro")).content[0].text).toContain("already on the Pro plan");
+
+  // Stripe's confirm page for the subscription they already have, not a new Checkout.
+  portalForms = [];
+  const text = (await upgrade(token, "business")).content[0].text;
+  expect(text).toContain("https://billing.stripe.com/");
+  expect(text).not.toContain("cs_test_");
+  expect(portalForms[0].get("flow_data[subscription_update_confirm][subscription]")).toBe(subscription);
+  expect(portalForms[0].get("flow_data[subscription_update_confirm][items][0][price]")).toBe("price_test_business");
+  expect(await plan(token)).toBe("Pro"); // nothing changes until Stripe says so
+
+  const event = (type: string, created: number, object: object) => ({ id: `evt_${crypto.randomUUID().slice(0, 8)}`, type, created, data: { object: { id: subscription, ...object } } });
+  const at = (price: string) => ({ status: "active", items: { data: [{ price: { id: price } }] } });
+  expect((await deliver(event("customer.subscription.updated", 4100, at("price_test_business")))).text).toBe("applied");
+  expect(await plan(token)).toBe("Business");
+  // Late and older, or a price that isn't one of our plans: nothing changes.
+  expect((await deliver(event("customer.subscription.updated", 4050, at("price_test_pro")))).text).toBe("older");
+  expect((await deliver(event("customer.subscription.updated", 4200, at("price_made_up")))).text).toBe("unknown price");
+  expect(await plan(token)).toBe("Business");
+  // The one subscription ends: now they are on Free.
+  expect((await deliver(event("customer.subscription.deleted", 4300, {}))).text).toBe("applied");
+  expect(await plan(token)).toBe("Free");
+});
+
+test("two checkouts paid at once: the extra subscription is canceled, and its end doesn't drop the plan", async () => {
+  const token = (await connect("billing-double@example.com")).token;
+  // Both pages were opened while the company was still on Free.
+  const pro = sessionIn((await upgrade(token, "pro")).content[0].text);
+  const business = sessionIn((await upgrade(token, "business")).content[0].text);
+  fakeStripe();
+  await deliver(completed(pro, 5000));
+  await deliver(completed(business, 5001));
+  vi.restoreAllMocks();
+  expect(await plan(token)).toBe("Business");
+  expect(canceledInStripe).toContain(`sub_${pro}`);
+  expect(canceledInStripe).not.toContain(`sub_${business}`);
+  const ended = { id: "evt_old_ended", type: "customer.subscription.deleted", created: 5002, data: { object: { id: `sub_${pro}` } } };
+  expect((await deliver(ended)).text).toBe("not current");
+  expect(await plan(token)).toBe("Business");
+});
+
 test("a webhook with a bad or missing signature is refused", async () => {
   const response = await open("/stripe/webhook", { method: "POST", body: JSON.stringify(completed("cs_x", 1)), headers: { "stripe-signature": "t=1,v1=deadbeef" } });
   expect(response.status).toBe(400);
@@ -159,6 +218,7 @@ test("a client with URL elicitation is sent to Stripe's page, never asked for ca
   expect(result.resultType).toBe("input_required");
   const request = result.inputRequests.checkout;
   expect(request.params.mode).toBe("url");
-  expect(request.params.url).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+  // Company A already pays for Pro (from the test above), so this is Stripe's change-plan page. A new customer gets checkout.stripe.com.
+  expect(request.params.url).toMatch(/^https:\/\/(billing|checkout)\.stripe\.com\//);
   expect(JSON.stringify(result)).not.toMatch(/card number|cvc|password/i);
 });

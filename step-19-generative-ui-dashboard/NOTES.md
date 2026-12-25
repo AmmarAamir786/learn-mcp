@@ -62,7 +62,9 @@ A new test covers both (`test/dashboard.test.ts`), the same fix is in Step 20, a
 
 ## Notes for the checker
 
-- **Wrangler, not `cf`:** this step was built with Wrangler (`wrangler.jsonc`), which was the bootcamp's rule at the time. The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built.
+- **CI:** `.github/workflows/step-19-ci.yml` (added 25 December 2026) runs the typecheck, the architecture check, all tests and the retrieval eval on every push that changes the code. It deploys nothing; the deploying pipelines are in Steps 18 and 21.
+- **The dedicated database is not separate on this live server:** Cloudflare's free plan allows 10 Hyperdrive configs per account, so `HYPERDRIVE_ENTERPRISE` points at the same config, and the same database, as `HYPERDRIVE`. An enterprise company here would not get its own database. No live company is on that tier, and row-level security still separates the companies. The tests use two separate databases, and the live servers of Steps 07 to 10 have two. Step 18's **staging** server has its own second database too.
+- **Wrangler, not `cf`:** I built this step with Wrangler on 8 December 2026, before the bootcamp's rule changed to the Cloudflare CLI (`cf`) on 10 December. My fork took in the new rule on 22 December, before I finished and committed this step on 22 December, and I did not convert it: the server was already deployed and tested. So this step doesn't follow the current rule. Converting it (`cf migrate`) is still to do.
 - **Secrets:** API tokens and connection strings live only in git-ignored local files (`.env.live`, `.dev.vars`); only the `.example` files are committed.
 - **A Python request to `/mcp` gets 403:** that is Cloudflare's bot check (error 1010) blocking Python's default user agent. Real MCP clients get 401 with a `WWW-Authenticate` header pointing at the OAuth metadata.
 - **The `pg` import:** only `src/db.ts` imports the driver; other files take the `Client` type from `./db`.

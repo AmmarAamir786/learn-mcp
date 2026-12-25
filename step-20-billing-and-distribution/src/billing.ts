@@ -121,24 +121,58 @@ export function meterUsage(server: McpServer, ctx: TenantContext) {
 
 // ---- Stripe ----
 
-async function stripe(path: string, form: Record<string, string>) {
+type StripeSubscription = { status: string; customer: string; items: { data: { id: string; price: { id: string } }[] } };
+type StripeReply = { id?: string; url?: string; error?: { message?: string } };
+
+async function stripe<Reply = StripeReply>(path: string, form?: Record<string, string>, method: "GET" | "POST" | "DELETE" = form ? "POST" : "GET") {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method: "POST",
+    method,
     headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(form),
+    body: form && new URLSearchParams(form),
   });
-  const body = (await response.json()) as { id?: string; url?: string; error?: { message?: string } };
+  const body = (await response.json()) as Reply & StripeReply;
   if (!response.ok) throw Object.assign(new Error(`Stripe refused the request: ${body.error?.message ?? response.status}`), { code: "stripe" });
   return body;
 }
 
-// Creates a Checkout session for the signed-in company and records it against that company.
-async function createCheckout(ctx: TenantContext, planId: PlanId) {
-  const { rows } = await forTenant({ orgId: ctx.orgId, database: SHARED }, (client) =>
-    client.query<{ stripe_price_id: string | null }>("SELECT stripe_price_id FROM plans WHERE plan_id = $1", [planId]),
-  );
-  const price = rows[0]?.stripe_price_id;
+// Where the user pays for a plan: always a page on Stripe's own site.
+//   * No subscription yet: a Checkout page, which starts one.
+//   * Already paying: Stripe's confirm page for changing THAT subscription (for example Pro to Business). Stripe shows
+//     the price difference there. A second Checkout would start a second subscription, and the company would pay twice.
+// Returns null when the company is already on this plan.
+async function paymentPage(ctx: TenantContext, planId: PlanId): Promise<string | null> {
+  const { price, current } = await forTenant({ orgId: ctx.orgId, database: SHARED }, async (client) => ({
+    price: (await client.query<{ stripe_price_id: string | null }>("SELECT stripe_price_id FROM plans WHERE plan_id = $1", [planId])).rows[0]?.stripe_price_id,
+    current: (await client.query<{ plan_id: string; stripe_subscription_id: string | null }>("SELECT plan_id, stripe_subscription_id FROM company_plans WHERE org_id = $1 AND status = 'active'", [ctx.orgId])).rows[0],
+  }));
   if (!price) throw Object.assign(new Error("This plan has no Stripe price yet. Run scripts/stripe-setup.ts."), { code: "no_price" });
+  if (current?.plan_id === planId) return null;
+  if (current?.stripe_subscription_id) return changePage(current.stripe_subscription_id, price);
+  return createCheckout(ctx, planId, price);
+}
+
+// Stripe's page to confirm moving one existing subscription to another price.
+async function changePage(subscriptionId: string, price: string) {
+  const subscription = await stripe<StripeSubscription>(`subscriptions/${subscriptionId}`);
+  const done = `${env.BETTER_AUTH_URL}/billing/done`;
+  const session = await stripe("billing_portal/sessions", {
+    customer: subscription.customer,
+    // Allows only a change between our plans (scripts/stripe-portal.ts).
+    configuration: env.STRIPE_PORTAL_CONFIG,
+    return_url: `${done}?canceled=1`,
+    "flow_data[type]": "subscription_update_confirm",
+    "flow_data[subscription_update_confirm][subscription]": subscriptionId,
+    "flow_data[subscription_update_confirm][items][0][id]": subscription.items.data[0].id,
+    "flow_data[subscription_update_confirm][items][0][price]": price,
+    "flow_data[subscription_update_confirm][items][0][quantity]": "1",
+    "flow_data[after_completion][type]": "redirect",
+    "flow_data[after_completion][redirect][return_url]": done,
+  });
+  return session.url!;
+}
+
+// Creates a Checkout session for the signed-in company and records it against that company.
+async function createCheckout(ctx: TenantContext, planId: PlanId, price: string) {
   const session = await stripe("checkout/sessions", {
     mode: "subscription",
     "line_items[0][price]": price,
@@ -168,7 +202,31 @@ export async function verifyStripeSignature(rawBody: string, header: string | nu
   return signatures.some((signature) => signature.length === expected.length && [...signature].reduce((diff, c, i) => diff | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0);
 }
 
-type StripeEvent = { id: string; type: string; created: number; data: { object: { id: string; subscription?: string | null; payment_status?: string } } };
+// Two Checkout pages opened before either was paid can still start two subscriptions. After a checkout, cancel every
+// subscription this company started except its current one. If Stripe can't be reached this throws, Stripe sends the
+// event again, and the cleanup runs again.
+async function cancelOtherSubscriptions(orgId: string) {
+  const { rows } = await forTenant({ orgId, database: SHARED }, (client) =>
+    client.query<{ subscription_id: string }>(
+      `SELECT s.subscription_id FROM checkout_sessions AS s JOIN company_plans AS p ON p.org_id = s.org_id
+       WHERE s.org_id = $1 AND p.status = 'active' AND p.stripe_subscription_id IS NOT NULL AND s.subscription_id <> p.stripe_subscription_id`,
+      [orgId],
+    ),
+  );
+  for (const { subscription_id } of rows) {
+    if ((await stripe<StripeSubscription>(`subscriptions/${subscription_id}`)).status === "canceled") continue;
+    await stripe(`subscriptions/${subscription_id}`, undefined, "DELETE");
+    // Logged, because the company paid for it: someone should check whether to refund it in Stripe.
+    logEvent("stripe_extra_subscription_canceled", { org: orgId, subscription: subscription_id });
+  }
+}
+
+type StripeEvent = {
+  id: string;
+  type: string;
+  created: number;
+  data: { object: { id: string; subscription?: string | null; payment_status?: string; status?: string; items?: { data: { price: { id: string } }[] } } };
+};
 
 // POST /stripe/webhook. Arrives with no signed-in user, so it trusts only Stripe's signature.
 export async function handleStripeWebhook(request: Request): Promise<Response> {
@@ -182,10 +240,15 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   // Find the company only from what the server recorded: the session it created, or the subscription
   // that session started. Metadata and client_reference_id are never used.
   let found: { orgId: string; planId: string } | null = null;
-  let newPlan: { planId: string; status: "active" | "canceled"; subscription: string | null } | null = null;
+  // price: the plan is the one with this Stripe price (looked up below).
+  let newPlan: { planId?: string; price?: string; status: "active" | "canceled"; subscription: string | null } | null = null;
   if (event.type === "checkout.session.completed" && object.payment_status !== "unpaid") {
     found = await companyForStripe("session", object.id);
     if (found) newPlan = { planId: found.planId, status: "active", subscription: object.subscription ?? null };
+  } else if (event.type === "customer.subscription.updated" && object.status === "active") {
+    // Confirmed on Stripe's change page: the same subscription, now at another plan's price.
+    found = await companyForStripe("subscription", object.id);
+    if (found) newPlan = { price: object.items?.data[0]?.price.id, status: "active", subscription: object.id };
   } else if (event.type === "customer.subscription.deleted") {
     found = await companyForStripe("subscription", object.id);
     if (found) newPlan = { planId: "free", status: "canceled", subscription: object.id };
@@ -201,18 +264,26 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     if (event.type === "checkout.session.completed" && newPlan.subscription) {
       await client.query("UPDATE checkout_sessions SET subscription_id = $2 WHERE session_id = $1 AND org_id = $3", [object.id, newPlan.subscription, found.orgId]);
     }
+    if (event.type !== "checkout.session.completed") {
+      // Only the company's CURRENT subscription can change its plan. When a replaced one ends, nothing happens.
+      const { rows } = await client.query<{ stripe_subscription_id: string | null }>("SELECT stripe_subscription_id FROM company_plans WHERE org_id = $1 FOR UPDATE", [found.orgId]);
+      if (rows[0]?.stripe_subscription_id !== object.id) return "not current";
+    }
+    const planId = newPlan.planId ?? (await client.query<{ plan_id: string }>("SELECT plan_id FROM plans WHERE stripe_price_id = $1", [newPlan.price ?? ""])).rows[0]?.plan_id;
+    if (!planId) return "unknown price";
     // Never let an older event undo a newer one.
     const changed = await client.query(
       `INSERT INTO company_plans (org_id, plan_id, status, stripe_subscription_id, last_event_created) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (org_id) DO UPDATE SET plan_id = $2, status = $3, stripe_subscription_id = coalesce($4, company_plans.stripe_subscription_id),
          last_event_created = $5, updated_at = now()
        WHERE company_plans.last_event_created <= $5`,
-      [found.orgId, newPlan.planId, newPlan.status, newPlan.subscription, event.created],
+      [found.orgId, planId, newPlan.status, newPlan.subscription, event.created],
     );
     return changed.rowCount ? "applied" : "older";
   });
   await env.CACHE.delete(tenantKey({ orgId: found.orgId }, "plan"));
   logEvent("stripe_event", { type: event.type, org: found.orgId, outcome: applied });
+  if (event.type === "checkout.session.completed") await cancelOtherSubscriptions(found.orgId);
   return new Response(applied, { status: 200 });
 }
 
@@ -257,7 +328,7 @@ export function registerBillingTools(server: McpServer, ctx: TenantContext) {
     "upgrade_plan",
     {
       title: "Upgrade the plan",
-      description: "Start upgrading the user's company to the Pro or Business plan. Only the company's owner or an admin can. Payment happens on Stripe's own checkout page, which opens outside the chat; never ask the user for card details. The plan changes only after Stripe confirms the payment.",
+      description: "Start upgrading the user's company to the Pro or Business plan. Only the company's owner or an admin can. If the company already pays for a plan, this changes that same subscription. Payment happens on Stripe's own page, which opens outside the chat; never ask the user for card details. The plan changes only after Stripe confirms the payment.",
       inputSchema: z.object({ plan: z.enum(["pro", "business"]).describe("The plan to move to.") }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
@@ -267,9 +338,10 @@ export function registerBillingTools(server: McpServer, ctx: TenantContext) {
       if (request.mcpReq.inputResponses?.checkout) {
         return { content: [{ type: "text", text: "Thanks. As soon as Stripe confirms the payment, the new plan applies. Check with get_my_plan." }] };
       }
-      const url = await createCheckout(ctx, plan);
+      const url = await paymentPage(ctx, plan);
+      if (!url) return { content: [{ type: "text", text: `Your company is already on the ${plan === "pro" ? "Pro" : "Business"} plan, so there is nothing to pay.` }] };
       const envelope = request.mcpReq.envelope as Record<string, { elicitation?: { url?: unknown } } | undefined> | undefined;
-      const message = `Open Stripe's checkout page to pay for the ${plan === "pro" ? "Pro" : "Business"} plan (test mode). Your plan changes as soon as Stripe confirms the payment.`;
+      const message = `Open Stripe's page to review and pay for the ${plan === "pro" ? "Pro" : "Business"} plan (test mode). Your plan changes as soon as Stripe confirms the payment.`;
       if (envelope?.["io.modelcontextprotocol/clientCapabilities"]?.elicitation?.url) {
         // URL-mode elicitation: the client opens Stripe's page in the browser, outside the chat.
         return inputRequired({ inputRequests: { checkout: inputRequired.elicitUrl({ url, message }) } }) as unknown as CallToolResult;

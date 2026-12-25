@@ -41,9 +41,12 @@ const endpoint = await stripe("webhook_endpoints", {
   url: `${base}/stripe/webhook`,
   "enabled_events[0]": "checkout.session.completed",
   "enabled_events[1]": "customer.subscription.deleted",
+  "enabled_events[2]": "customer.subscription.updated",
 });
 // Hand both keys to the Worker as secrets (never in a file the repo tracks).
 const windows = process.platform === "win32";
 execFileSync("npx", ["wrangler", "secret", "put", "STRIPE_WEBHOOK_SECRET", "--env", "production"], { input: endpoint.secret, stdio: ["pipe", "inherit", "inherit"], shell: windows });
 execFileSync("npx", ["wrangler", "secret", "put", "STRIPE_SECRET_KEY", "--env", "production"], { input: key, stdio: ["pipe", "inherit", "inherit"], shell: windows });
+// The page for changing plan later (Pro to Business) needs its own settings.
+execFileSync("node", ["scripts/stripe-portal.ts"], { stdio: "inherit" });
 console.log(`Webhook endpoint ${endpoint.id} → ${base}/stripe/webhook. Both secrets are set on the Worker.`);

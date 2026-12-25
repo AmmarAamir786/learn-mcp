@@ -34,6 +34,7 @@
     "db:migrate:staging": "node --env-file=.env.staging scripts/migrate-all.ts",
     "db:migrate:production": "node --env-file=.env.production scripts/migrate-all.ts",
     "stripe:setup:live": "node --env-file=.env.production --env-file=.env.stripe scripts/stripe-setup.ts",
+    "stripe:portal:live": "node --env-file=.env.production --env-file=.env.stripe scripts/stripe-portal.ts",
     "setup:staging": "node --env-file=.env.neon scripts/setup-environment.ts staging",
     "setup:production": "node --env-file=.env.neon scripts/setup-environment.ts production"
   },

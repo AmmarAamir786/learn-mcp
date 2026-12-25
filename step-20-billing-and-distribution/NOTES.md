@@ -47,6 +47,8 @@ All of these pass:
 - ✅ A bad or missing signature gets 400.
 - ✅ With 5 calls left, 20 calls at once give exactly 5 allowed.
 - ✅ A plan canceled while an import was queued stops the import at its run-time check.
+- ✅ Pro to Business changes the same subscription on Stripe's confirm page, and never starts a second one.
+- ✅ If two checkouts are paid anyway, the extra subscription is canceled, and its ending doesn't drop the company to Free.
 - ✅ An upgrade opens Stripe's checkout through a URL-mode elicitation, and no card details are ever asked for.
 
 ## Stripe setup (done 22 December 2026, test mode)
@@ -56,6 +58,8 @@ All of these pass:
 3. Run `npm run stripe:setup:live`. It creates the products and prices and the webhook endpoint, and sets both Stripe secrets on the Worker. It refuses live keys.
 
 **To test a purchase:** in Claude, say "Upgrade us to Pro" and pay on Stripe's page with the test card `4242 4242 4242 4242`. Then "What's my plan?" shows Pro.
+
+**Changing plan (fixed 25 December 2026):** an upgrade from Pro to Business used to open a new checkout, which started a second subscription without ending the first. The customer could pay for both, and when the old one ended the company dropped to Free. Now a company that already pays goes to Stripe's page for changing that same subscription, the webhook listens for `customer.subscription.updated`, and only the company's current subscription can change its plan. Run `npm run stripe:portal:live` once to set up that page.
 
 ## A ChatGPT listing
 
@@ -78,7 +82,9 @@ For the test only, I set the Free plan's limit to 10 calls a month (put back to 
 
 ## Notes for the checker
 
-- **Wrangler, not `cf`:** this step was built with Wrangler (`wrangler.jsonc`), which was the bootcamp's rule at the time. The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after these steps were built.
+- **CI:** `.github/workflows/step-20-ci.yml` (added 25 December 2026) runs the typecheck, the architecture check, all tests and the retrieval eval on every push that changes the code. It deploys nothing; the deploying pipelines are in Steps 18 and 21.
+- **The dedicated database is not separate on this live server:** Cloudflare's free plan allows 10 Hyperdrive configs per account, so `HYPERDRIVE_ENTERPRISE` points at the same config, and the same database, as `HYPERDRIVE`. An enterprise company here would not get its own database. No live company is on that tier, and row-level security still separates the companies. The tests use two separate databases, and the live servers of Steps 07 to 10 have two. Step 18's **staging** server has its own second database too.
+- **Wrangler, not `cf`:** I built this step with Wrangler on 8 December 2026, before the bootcamp's rule changed to the Cloudflare CLI (`cf`) on 10 December. My fork took in the new rule on 22 December, before I finished and committed this step on 22 December, and I did not convert it: the server was already deployed and tested. So this step doesn't follow the current rule. Converting it (`cf migrate`) is still to do.
 - **Secrets and Stripe keys:** the Stripe test key is only in the git-ignored `.env.stripe` and in Worker secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`); `npm run stripe:setup:live` refuses live keys. Connection strings live only in git-ignored `.env.*` files; only the `.example` files are committed.
 - **A Python request to `/mcp` gets 403:** that is Cloudflare's bot check (error 1010) blocking Python's default user agent. Real MCP clients get 401 with a `WWW-Authenticate` header pointing at the OAuth metadata.
 - **The `pg` import:** only `src/db.ts` imports the driver; other files take the `Client` type from `./db`.
