@@ -8,7 +8,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "learn-mcp-step-13-auth", "database_id": "516a9109-ead6-4f93-8710-b34325371754", "migrations_dir": "migrations" }],
   // One Hyperdrive config per tenant database, each signed in as the limited stockroom_app role, with query caching OFF.
   //   HYPERDRIVE: the shared database (Neon branch step-13, database neondb), for every shared-tier company.
-  //   HYPERDRIVE_ENTERPRISE: a dedicated database (same branch, database stockroom_enterprise) for an enterprise company.
+  //   HYPERDRIVE_ENTERPRISE: meant for an enterprise company's own database. On THIS live server it is the SAME database:
+  //   the free plan allows 10 Hyperdrive configs per account, so both bindings share one (see NOTES.md). The tests use two.
   // The tenants table says which company uses which. Tools never know: they only call forTenant(ctx, ...).
   // On this computer, wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> from .env instead.
   "hyperdrive": [
