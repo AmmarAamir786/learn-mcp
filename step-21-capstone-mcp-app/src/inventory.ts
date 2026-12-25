@@ -16,6 +16,7 @@ import {
   GET_PO,
   LIST_POS,
   LIST_SUPPLIERS,
+  LOCK_PRODUCTS,
   ON_HAND,
   PO_LINES,
   OPEN_POS_FOR_PRODUCTS,
@@ -91,6 +92,8 @@ export async function createPurchaseOrder(
       if (!product) return { error: `No product "${line.product}" was found (or the name matches more than one product). Check with list_stock.` };
       products.push({ ...product, quantity: line.quantity });
     }
+    // One order at a time per product: a second request waits here, then sees the order the first one saved.
+    await client.query(LOCK_PRODUCTS, [ctx.orgId, products.map((p) => p.product_id)]);
     // The client's double-rice problem: if any of these products is already on an open order, show that order first
     // and create nothing, unless the user has seen it and still wants a second one.
     if (!input.even_if_already_ordered) {
@@ -230,6 +233,8 @@ export function registerInventoryTools(server: McpServer, ctx: TenantContext) {
       const result = await forTenant(ctx, async (client) => {
         const p = (await client.query<{ product_id: number; name: string; unit: string }>(FIND_PRODUCT, [ctx.orgId, product])).rows[0];
         if (!p) return { error: `No product "${product}" was found (or the name matches more than one product). Check with list_stock.` };
+        // One change at a time per product: a second request waits here, then reads the stock the first one left.
+        await client.query(LOCK_PRODUCTS, [ctx.orgId, [p.product_id]]);
         const onHand = (await client.query<{ on_hand: number }>(ON_HAND, [ctx.orgId, p.product_id])).rows[0].on_hand;
         const change = reason === "sale" ? -Math.abs(quantity) : reason === "count" ? quantity - onHand : quantity;
         if (reason === "count" && quantity < 0) return { error: "A count is the total on the shelf, so it can't be negative." };
@@ -365,17 +370,23 @@ export function registerInventoryTools(server: McpServer, ctx: TenantContext) {
       const result = await forTenant(ctx, async (client) => {
         const po = await readPo(client, ctx.orgId, po_id);
         if (!po) return { error: `Purchase order ${po_id} was not found.` };
-        if (po.status !== "sent") return { error: `Purchase order ${po_id} is ${po.status}. Only a sent order can be received.` };
+        // Change the status first, and only from "sent". If two people receive the same delivery at once, or a manager
+        // cancels it at the same moment, only one change works, and the stock is added only when it was this one.
+        const moved = await client.query("UPDATE purchase_orders SET status = 'received', received_at = now() WHERE org_id = $1 AND po_id = $2 AND status = 'sent'", [ctx.orgId, po_id]);
+        if (!moved.rowCount) {
+          const now = (await readPo(client, ctx.orgId, po_id))!;
+          return { error: `Purchase order ${po_id} is ${now.status}. Only a sent order can be received.` };
+        }
         const lines = (await client.query<PoLine>(PO_LINES, [ctx.orgId, po_id])).rows;
         for (const line of lines) {
           await client.query("INSERT INTO stock_movements (org_id, product_id, quantity, reason, note, po_id, user_id) VALUES ($1, $2, $3, 'receive', 'Delivery', $4, $5)", [ctx.orgId, line.product_id, line.quantity, po_id, ctx.userId]);
         }
-        await client.query("UPDATE purchase_orders SET status = 'received', received_at = now() WHERE org_id = $1 AND po_id = $2", [ctx.orgId, po_id]);
         return { po };
       });
       if (result.error) return problem(result.error);
-      // Tell the Workflow, so it stops sending reminders.
-      await (await env.PO_APPROVAL.get(`${ctx.orgId}-${po_id}`)).sendEvent({ type: "delivery", payload: { userId: ctx.userId } }).catch(() => {});
+      // Tell the Workflow, so it stops sending reminders. The delivery is already saved, so a Workflow that has
+      // ended (get() fails once Cloudflare has removed it) must not turn this into an error.
+      await env.PO_APPROVAL.get(`${ctx.orgId}-${po_id}`).then((run) => run.sendEvent({ type: "delivery", payload: { userId: ctx.userId } })).catch(() => {});
       return { content: [{ type: "text", text: `Received PO #${po_id}: ${result.po!.lines.map((l: { quantity: number; product: string }) => `+${l.quantity} ${l.product}`).join(", ")}.` }] };
     }),
   );
@@ -398,10 +409,16 @@ export function registerInventoryTools(server: McpServer, ctx: TenantContext) {
         word: String(po_id),
       });
       if (asked) return asked;
-      await forTenant(ctx, (client) =>
-        client.query("UPDATE purchase_orders SET status = 'cancelled', cancelled_reason = $3 WHERE org_id = $1 AND po_id = $2", [ctx.orgId, po_id, reason]),
-      );
-      await (await env.PO_APPROVAL.get(`${ctx.orgId}-${po_id}`)).terminate().catch(() => {});
+      // Only an order that is still open: it may have been received since the check above, and then its stock is already in.
+      const now = await forTenant(ctx, async (client) => {
+        const { rowCount } = await client.query(
+          "UPDATE purchase_orders SET status = 'cancelled', cancelled_reason = $3 WHERE org_id = $1 AND po_id = $2 AND status IN ('pending_approval', 'approved', 'sent')",
+          [ctx.orgId, po_id, reason],
+        );
+        return rowCount ? null : (await readPo(client, ctx.orgId, po_id))!.status;
+      });
+      if (now) return problem(`Purchase order ${po_id} is already ${now}, so it was not cancelled.`);
+      await env.PO_APPROVAL.get(`${ctx.orgId}-${po_id}`).then((run) => run.terminate()).catch(() => {});
       return { content: [{ type: "text", text: `Cancelled PO #${po_id}.` }] };
     }),
   );

@@ -1,4 +1,4 @@
-// Every SQL query the inventory tools run, in one place, so test/query-check.test.ts can check each one.
+// Every SQL query the inventory tools run, in one place, so test/isolation.test.ts can check each one.
 // Rule: every query filters by its company with "org_id = $1", in front of row-level security.
 
 // Stock on hand is the sum of a product's movements; "on order" is what open purchase orders will bring.
@@ -40,6 +40,12 @@ export const PRODUCT_MOVEMENTS = `
   FROM stock_movements WHERE org_id = $1 AND product_id = $2 ORDER BY movement_id DESC LIMIT 10`;
 
 export const ON_HAND = `SELECT coalesce(sum(quantity), 0)::int AS on_hand FROM stock_movements WHERE org_id = $1 AND product_id = $2`;
+
+// Locks these products ($2, product IDs) until the transaction ends. Two people changing the same product's stock, or
+// ordering it, then go one after the other, so the second one checks what the first one saved. Run it BEFORE the check.
+// Always in product_id order, so two requests that share several products can't wait for each other for ever.
+// NO KEY UPDATE: it blocks other holders of this lock, but not the rows a delivery adds that point at the product.
+export const LOCK_PRODUCTS = `SELECT product_id FROM products WHERE org_id = $1 AND product_id = ANY($2::int[]) ORDER BY product_id FOR NO KEY UPDATE`;
 
 export const LIST_SUPPLIERS = `
   SELECT s.supplier_id, s.name, s.email, s.lead_days, s.terms, count(p.product_id)::int AS products

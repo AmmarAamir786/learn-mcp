@@ -11,7 +11,10 @@
 1. ☐ `npm test` passes, `bash scripts/check-architecture.sh` passes, and CI is green.
 2. ☐ New Neon migrations ran on staging: `npm run db:migrate:staging`.
 3. ☐ Staging is deployed (CI does it on main, or `npm run deploy:staging`).
-4. ☐ The eval against staging passes (CI), and `evals/results.md (manual pass)` is ticked for all three clients.
+4. ☐ The eval against staging passes (CI). It needs a fresh access token in the GitHub secret `STAGING_MCP_TOKEN`, because a token lasts about an hour:
+   - Run `npx @modelcontextprotocol/inspector`, connect to the staging `/mcp` address, and sign in as a **test** user of a **test** company.
+   - Copy the access token from the Authentication panel into the secret, then start the release. Without it, the release stops at the eval.
+   - The manual pass in Claude and ChatGPT is up to date in `evals/results.md`.
 5. ☐ New migrations run on production **before** the new code: `npm run db:migrate:production`. Migrations are written to work with the old code as well (add columns; don't drop or rename them in the same release).
 
 ## Releasing gradually
@@ -26,8 +29,7 @@
 
 - **Workers Logs:** `event = tool_call` with `outcome = failed` should stay near zero. Compare `durationMs` with yesterday's.
 - **Traces:** open a few requests, and check that none spend unusual time in Hyperdrive.
-- **Queues:** the backlog and dead-letter queues of `learn-mcp-step-21-po-approval` (Workflow) should stay empty.
-- **Workflows:** no runs in `errored`.
+- **Workflows:** no runs of `learn-mcp-step-21-po-approval` in `errored`. (This app has no queues.)
 - **Metrics:** the Worker's error rate and CPU time, and Hyperdrive latency.
 
 ## Rolling back

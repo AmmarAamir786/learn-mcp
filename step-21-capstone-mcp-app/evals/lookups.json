@@ -1,0 +1,8 @@
+{
+  "about": "Saved answers for read-only lookups in the choice-only eval (scripts/evals.ts): the sample data each new test company starts with. A prompt in prompts.json can carry its own \"lookups\", for the order or product it names.",
+  "answers": {
+    "list_stock": "- RICE-5KG Basmati Rice 5kg: 10 bag on hand (LOW)\n- TEA-500G Black Tea 500g: 64 pack on hand\n- BLEACH-1L Bleach 1L: 25 bottle on hand\n- OIL-1L Cooking Oil 1L: 25 bottle on hand (LOW)\n- SOAP-1L Dish Soap 1L: 9 bottle on hand (LOW)\n- MASALA-100 Garam Masala 100g: 60 pack on hand\n- OLIVE-500 Olive Oil 500ml: 22 bottle on hand\n- CHILLI-200 Red Chilli Powder 200g: 26 pack on hand (LOW)\n- LENTIL-1KG Red Lentils 1kg: 40 bag on hand\n- FLOUR-10KG Wheat Flour 10kg: 20 bag on hand",
+    "list_suppliers": "- Clean Home Supplies: 7 days, 2 products.\n- Karachi Foods Wholesale: 3 days, 5 products.\n- Punjab Grain Traders: 5 days, 3 products.",
+    "list_purchase_orders": "No purchase orders match."
+  }
+}

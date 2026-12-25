@@ -23,6 +23,15 @@ Four levels of verification, as in [Agentic Application Verification](../docs/ag
 - **Tests 6 and 7** were not in the app when I met the client; I added them afterwards, with tests, and checked them in Claude on 23 December (`verification/client-tests-6-7.png`).
 - **Level 3, "its usual supplier":** when I asked for rice "from its usual supplier", Claude could not tell which supplier that was, because `get_product` returned only the supplier's ID, not its name. It asked me instead of guessing, which was safe, but a stock keeper would expect it to know. After reading this, I had `get_product` return the supplier's name too (with a test), reran all 63 tests (pass), deployed to staging and production, and asked again in a new claude.ai chat: "36 bottles of Dish Soap 1L from its usual supplier" created PO #5006 to Clean Home Supplies, expected 31 December, without asking (`verification/browser/usual-supplier-after-fix.jpg`).
 
+## After my review of 25 December 2026
+
+I sent several requests at the same moment to a local copy, and three of the client's rules broke: rice went from 10 to -10, a delivery was added twice, and two orders were created for one product. The app checked first and saved afterwards, with nothing stopping a second request in between, and my tests never sent requests together.
+
+- **Tests first:** `test/concurrency.test.ts` has 6 tests. On the old code all 6 failed: rice went to -30 with four sales, the oil rose by 300 instead of 100, and three orders were created instead of one. They also showed that two people entering the same count applied the difference twice, and that an order could be cancelled after its stock was added.
+- **The fix:** a sale, count, adjustment or order first locks its products, so a second request waits and then sees what the first one saved. A delivery changes the order from sent to received first, and adds the stock only if that worked. Cancelling works only on an order that is still open.
+- **After the fix:** all 6 pass, and so do the other 63.
+- **The table above is from 24 December**, before this fix. Levels 3 and 4 have to be run again on the new version.
+
 ## What this does not prove
 
 - The data is the sample data, not Al-Makah Traders' real stock or volumes.

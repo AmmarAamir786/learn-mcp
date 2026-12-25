@@ -35,10 +35,10 @@ When coding agents write most of the code, nobody reads every line. So we govern
 
 ## Proof that the check enforces the rules
 
-On 2026-12-08 I added `import { Client as DirectClient } from "pg";` to `src/sales.ts`, ran the check, then removed it:
+On 2026-12-25 I added `import { Client as DirectClient } from "pg";` to `src/inventory.ts`, ran the check, then removed it:
 
 ```
-RULE 1 (only db.ts imports the database driver): src/sales.ts:1:import { Client as DirectClient } from "pg"; // planted on purpose, to see the check fail
+RULE 1 (only db.ts imports the database driver): src/inventory.ts:478:import { Client as DirectClient } from "pg"; // planted on purpose, to see the check fail
 The architecture check FAILED. See ARCHITECTURE.md.
 exit 1
 ```

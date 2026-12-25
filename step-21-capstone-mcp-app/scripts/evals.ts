@@ -1,22 +1,27 @@
-// The eval run (step 17). Two parts:
-//   1. Choice only: send each of the 30 prompts to Claude with this server's real tool definitions
-//      (read from the staging server's tools/list) and check which tool, and which key arguments, it
-//      chooses. Nothing runs.
-//   2. Live, read-only: send the read-only prompts with the staging server attached through the Claude
-//      API's MCP connector, so the tools really run (widgets don't show there; check them by hand).
-// It writes evals/results.md. It costs a little per run (about 50 short requests to Claude Opus 5.5).
+// The eval run for Stockroom Inventory. Two parts:
+//   1. Choice only: send each of the 25 prompts to Claude with this server's real tool definitions (read from the
+//      server's tools/list). Nothing runs on the server. Each prompt gets two scores:
+//        * FIRST TOOL (strict): the very first tool it calls is the expected one.
+//        * RIGHT ACTION: it reaches the expected tool, with the right arguments, after nothing but read-only lookups.
+//          A lookup gets a saved answer from evals/lookups.json and the model goes on (at most MAX_LOOKUPS times).
+//          Any other changing tool, or stopping before the action, is a miss. So "looked first, then did the right
+//          thing" passes, and "looked, then did nothing or the wrong thing" does not.
+//   2. Live, read-only: send the read-only prompts with the server attached through the Claude API's MCP
+//      connector, so the tools really run (widgets don't show there; check them by hand).
+// It writes evals/automated-results.md. The manual pass in Claude and ChatGPT is kept in evals/results.md.
+// It costs a few cents a run with Haiku, and stops itself at MAX_DOLLARS.
 //
 // Needs, in the git-ignored .env.evals:
 //   ANTHROPIC_API_KEY=...            (or sign in once with: ant auth login)
-//   MCP_URL=https://learn-mcp-step-21.ammar-stockroom.workers.dev/mcp
+//   MCP_URL=https://learn-mcp-step-21-staging.ammar-stockroom2.workers.dev/mcp
 //   MCP_TOKEN=...                    an access token for a TEST user of a TEST company. The MCP Inspector
 //                                    shows one after you sign in (Authentication panel). It expires in about an hour.
 // Run: npm run evals            (both parts)      npm run evals -- --choice-only
 import { readFileSync, writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 
-type Prompt = { id: number; prompt: string; expect: { tool: string; args?: Record<string, unknown>; widget?: string }; readOnly: boolean };
-type McpTool = { name: string; description?: string; inputSchema: Record<string, unknown> };
+type Prompt = { id: number; prompt: string; expect: { tool: string; args?: Record<string, unknown>; widget?: string }; readOnly: boolean; lookups?: Record<string, string> };
+type McpTool = { name: string; description?: string; inputSchema: Record<string, unknown>; annotations?: { readOnlyHint?: boolean } };
 
 // Haiku 5.5: the low-cost model, enough to check tool choice (a run costs about $0.10).
 const MODEL = "claude-haiku-5-5";
@@ -33,11 +38,15 @@ function track(usage: { input_tokens: number; output_tokens: number; cache_read_
 const promptsFile = process.argv.find((arg) => arg.startsWith("--file="))?.split("=")[1] ?? "evals/prompts.json";
 const resultsFile = promptsFile === "evals/prompts.json" ? "evals/automated-results.md" : promptsFile.replace("-prompts.json", "-results.md");
 const { prompts } = JSON.parse(readFileSync(promptsFile, "utf8")) as { prompts: Prompt[] };
+// What a lookup answers in part 1: the sample data, saved, so every run is the same. A prompt can have its own answer
+// (for example "PO 5002 is waiting for approval"), because the order it names must be in the right state.
+const lookups = JSON.parse(readFileSync("evals/lookups.json", "utf8")).answers as Record<string, string>;
+const MAX_LOOKUPS = 3;
 const url = process.env.MCP_URL;
 const token = process.env.MCP_TOKEN;
 if (!url || !token) throw new Error("Set MCP_URL and MCP_TOKEN in .env.evals (see the top of this file).");
 
-const SYSTEM = "You are a sales assistant for a company that uses Stockroom. Today is " + new Date().toISOString().slice(0, 10) + ". Use the tools to answer.";
+const SYSTEM = "You are the stockroom assistant of a company that uses Stockroom Inventory. Today is " + new Date().toISOString().slice(0, 10) + ". Use the tools to answer.";
 
 // The staging server's own tool definitions, so the eval tests exactly what Claude and ChatGPT see.
 async function listTools(): Promise<McpTool[]> {
@@ -70,34 +79,50 @@ const tools = await listTools();
 const definitions = tools.map((tool) => ({ name: tool.name, description: tool.description ?? "", input_schema: tool.inputSchema as Anthropic.Tool.InputSchema }));
 
 // Part 1: choice only.
+const readOnlyTools = new Set(tools.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name));
 const rows: string[] = [];
-let toolRight = 0;
-let argsRight = 0;
+let firstRight = 0;
+let actionRight = 0;
 for (const item of prompts) {
-  // Haiku 5.5 has no server-side fallback model, so a refusal is just recorded below.
-  const message = await client.beta.messages.create({
-    model: MODEL,
-    // Only the tool choice matters here, so no thinking and a small output limit keep it cheap.
-    max_tokens: 1024,
-    thinking: { type: "disabled" },
-    system: SYSTEM,
-    tools: definitions,
-    tool_choice: { type: "auto" },
-    messages: [{ role: "user", content: item.prompt }],
-  });
-  track(message.usage);
-  if (message.stop_reason === "refusal") {
-    rows.push(`| ${item.id} | ${item.expect.tool} | (refused) | ✗ | ✗ |`);
-    continue;
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: item.prompt }];
+  const path: string[] = [];
+  let actionOk = false;
+  for (let turn = 0; turn <= MAX_LOOKUPS; turn++) {
+    const message = await client.beta.messages.create({
+      model: MODEL,
+      // Only the tool choice matters here, so no thinking and a small output limit keep it cheap.
+      max_tokens: 1024,
+      thinking: { type: "disabled" },
+      system: SYSTEM,
+      tools: definitions,
+      tool_choice: { type: "auto" },
+      messages,
+    });
+    track(message.usage);
+    // Haiku 5.5 has no server-side fallback model, so a refusal is just recorded as a miss.
+    const calls = message.content.filter((block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use");
+    path.push(...(calls.length ? calls.map((call) => call.name) : [message.stop_reason === "refusal" ? "(refused)" : "(no tool)"]));
+    if (!calls.length) break;
+    // Any changing tool other than the expected one is a miss, even beside the right one.
+    if (calls.some((call) => call.name !== item.expect.tool && !readOnlyTools.has(call.name))) break;
+    const wanted = calls.find((call) => call.name === item.expect.tool);
+    if (wanted) {
+      actionOk = argsMatch(item.expect.args, wanted.input as Record<string, unknown>);
+      break;
+    }
+    // Only lookups: answer them from the saved data and let the model go on. No saved answer: stop, a miss.
+    const answers = calls.map((call) => item.lookups?.[call.name] ?? lookups[call.name]);
+    if (answers.some((answer) => answer === undefined)) break;
+    messages.push(
+      { role: "assistant", content: message.content as Anthropic.Beta.BetaContentBlockParam[] },
+      { role: "user", content: calls.map((call, i) => ({ type: "tool_result" as const, tool_use_id: call.id, content: answers[i] })) },
+    );
   }
-  const call = message.content.find((block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use");
-  const chosen = call?.name ?? "(no tool)";
-  const toolOk = chosen === item.expect.tool;
-  const argsOk = toolOk && argsMatch(item.expect.args, (call?.input ?? {}) as Record<string, unknown>);
-  if (toolOk) toolRight++;
-  if (argsOk) argsRight++;
-  rows.push(`| ${item.id} | ${item.expect.tool} | ${chosen} | ${toolOk ? "✓" : "✗"} | ${argsOk ? "✓" : "✗"} |`);
-  console.log(`${toolOk ? "✓" : "✗"} ${item.id} ${item.prompt.split("\n")[0]} → ${chosen}`);
+  const firstOk = path[0] === item.expect.tool;
+  if (firstOk) firstRight++;
+  if (actionOk) actionRight++;
+  rows.push(`| ${item.id} | ${item.expect.tool} | ${path.join(" → ")} | ${firstOk ? "✓" : "✗"} | ${actionOk ? "✓" : "✗"} |`);
+  console.log(`${firstOk ? "✓" : "✗"}${actionOk ? "✓" : "✗"} ${item.id} ${item.prompt.split("\n")[0]} → ${path.join(" → ")}`);
 }
 
 // Part 2: live, read-only, through the MCP connector (the tools really run on staging).
@@ -128,9 +153,10 @@ writeFileSync(
   [
     `# Eval results (${date}, ${MODEL})`,
     "",
-    `**Choice only:** right tool ${toolRight}/${prompts.length}, right tool and key arguments ${argsRight}/${prompts.length}.`,
+    `**Choice only:** right first tool (strict) ${firstRight}/${prompts.length}; right action with the right arguments, after read-only lookups at most, ${actionRight}/${prompts.length}.`,
+    "Lookups were answered from `evals/lookups.json`; no tool ran on the server in this part.",
     "",
-    "| # | Expected | Chosen | Tool | Args |",
+    "| # | Expected | Tools it called | First tool | Right action |",
     "| --- | --- | --- | --- | --- |",
     ...rows,
     "",
@@ -140,11 +166,12 @@ writeFileSync(
   ].join("\n"),
 );
 console.log(`Spent about ${spent.toFixed(3)} on this run.`);
-console.log(`\nRight tool: ${toolRight}/${prompts.length}. Results in ${resultsFile}.`);
+console.log(`\nFirst tool: ${firstRight}/${prompts.length}. Right action: ${actionRight}/${prompts.length}. Results in ${resultsFile}.`);
 
-// In CI, block a release if the pass rate drops: npm run evals -- --choice-only --min-pass=0.9
-const minimum = Number(process.argv.find((arg) => arg.startsWith("--min-pass="))?.split("=")[1] ?? 0);
-if (toolRight / prompts.length < minimum) {
-  console.error(`FAILED: right tool ${toolRight}/${prompts.length} is below the minimum ${minimum * 100}%.`);
-  process.exit(1);
+// In CI, block a release if either score drops: npm run evals -- --choice-only --min-action=0.9 --min-first=0.75
+const minimum = (flag: string) => Number(process.argv.find((arg) => arg.startsWith(`--${flag}=`))?.split("=")[1] ?? 0);
+for (const [name, right, least] of [["right action", actionRight, minimum("min-action")], ["first tool", firstRight, minimum("min-first")]] as const) {
+  if (right / prompts.length >= least) continue;
+  console.error(`FAILED: ${name} ${right}/${prompts.length} is below the minimum ${least * 100}%.`);
+  process.exitCode = 1;
 }

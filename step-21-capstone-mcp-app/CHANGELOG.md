@@ -1,0 +1,10 @@
+# Changelog
+
+## 1.0.1 (not released yet)
+- Two people selling, counting or ordering the same product at the same moment can no longer oversell it, count it twice or order it twice.
+- The same delivery can't be added to stock twice, even when two people record it together.
+- An order that has just been received can't be cancelled.
+- Recording a very late delivery no longer shows an error after the stock was saved.
+
+## 1.0.0 (2026-12-23)
+- First version: stock, suppliers, purchase orders with approval, a draft, four screens, and companies with managers and staff.

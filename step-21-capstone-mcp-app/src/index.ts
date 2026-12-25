@@ -23,7 +23,7 @@ function createServer({ authInfo }: McpRequestContext) {
   const ctx = authInfo?.extra?.tenant as TenantContext | undefined;
   if (!ctx) throw new Error("Nobody is signed in.");
   // requestState.verify: confirmations' second rounds are checked with our HMAC codec before the tool runs.
-  const server = new McpServer({ name: "stockroom-inventory", version: "1.0.0" }, { requestState: { verify: confirmationCodec(ctx).verify } });
+  const server = new McpServer({ name: "stockroom-inventory", version: "1.0.1" }, { requestState: { verify: confirmationCodec(ctx).verify } });
   // First, so every tool after them is audited and logged, and every write tool checks the rate limit.
   guardTools(server, ctx);
   limitWrites(server, ctx);
