@@ -30,12 +30,15 @@ I sent several requests at the same moment to a local copy, and three of the cli
 - **Tests first:** `test/concurrency.test.ts` has 6 tests. On the old code all 6 failed: rice went to -30 with four sales, the oil rose by 300 instead of 100, and three orders were created instead of one. They also showed that two people entering the same count applied the difference twice, and that an order could be cancelled after its stock was added.
 - **The fix:** a sale, count, adjustment or order first locks its products, so a second request waits and then sees what the first one saved. A delivery changes the order from sent to received first, and adds the stock only if that worked. Cancelling works only on an order that is still open.
 - **After the fix:** all 6 pass, and so do the other 63.
-- **The table above is from 24 December**, before this fix. Levels 3 and 4 have to be run again on the new version.
+- **The table above is from 24 December**, before this fix. On the new version:
+  - **Level 2:** 69 of 69 tests in the release pipeline.
+  - **Level 3:** the 25 prompts in claude.ai on production, 23 of 25, one miss, and one waiting for my typed confirmation (`evals/results.md`).
+  - **Level 4:** the oracle answers have *not* been compared again yet.
 
 ## What this does not prove
 
 - The data is the sample data, not Al-Makah Traders' real stock or volumes.
 - ChatGPT was tested by hand, not driven by an agent.
 - Level 4 ran by direct MCP calls, not through a chat; only tests 1, 3 and 6 were also run in the browser.
-- The CI/CD pipeline (`.github/workflows/step-21-cicd.yml`) has not run yet for this commit; levels 1 and 2 ran on my machine.
+- The table above was measured on my machine. The CI/CD pipeline first ran on 25 December 2026, for version 1.0.1 (`cicd-run.png`).
 - `list_stock`'s low filter counts items at or below the reorder level, while my oracle says "below". No item sits exactly on its level in the sample data, so the runs could not tell them apart.

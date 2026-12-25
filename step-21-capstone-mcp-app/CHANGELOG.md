@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (not released yet)
+## 1.0.1 (2026-12-25)
 - Two people selling, counting or ordering the same product at the same moment can no longer oversell it, count it twice or order it twice.
 - The same delivery can't be added to stock twice, even when two people record it together.
 - An order that has just been received can't be cancelled.

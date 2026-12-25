@@ -59,7 +59,7 @@ All of these pass:
 
 **To test a purchase:** in Claude, say "Upgrade us to Pro" and pay on Stripe's page with the test card `4242 4242 4242 4242`. Then "What's my plan?" shows Pro.
 
-**Changing plan (fixed 25 December 2026):** an upgrade from Pro to Business used to open a new checkout, which started a second subscription without ending the first. The customer could pay for both, and when the old one ended the company dropped to Free. Now a company that already pays goes to Stripe's page for changing that same subscription, the webhook listens for `customer.subscription.updated`, and only the company's current subscription can change its plan. Run `npm run stripe:portal:live` once to set up that page.
+**Changing plan (fixed 25 December 2026):** an upgrade from Pro to Business used to open a new checkout, which started a second subscription without ending the first. The customer could pay for both, and when the old one ended the company dropped to Free. Now a company that already pays goes to Stripe's page for changing that same subscription, the webhook listens for `customer.subscription.updated`, and only the company's current subscription can change its plan. **This fix is in the code and tested against a fake Stripe, but it is not on the live server yet.** The live server still opens a new checkout. Before deploying, run `npm run stripe:portal:live` once to set up that page.
 
 ## A ChatGPT listing
 
