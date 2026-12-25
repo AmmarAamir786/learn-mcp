@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-01.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours building, testing and writing up this step, estimated from my project's timeline)
+
 # Step 01 notes
 
 A small remote MCP server with two tools:
@@ -24,6 +27,11 @@ To try the tools by hand, run `npm run dev`, then run `npx @modelcontextprotocol
 ## Why a new server is built for every request
 
 Claude tried sharing one server between all requests. The tests still passed, because `greet` finishes instantly. When Claude made `greet` slower, so that requests overlapped, the server returned errors. Building a new one each time avoids this.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after this step was built. The live step was left on Wrangler on purpose, so a working, graded server isn't changed.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. A normal client, such as Claude, ChatGPT or curl, gets the server's tool list.
 
 ## Reflection
 

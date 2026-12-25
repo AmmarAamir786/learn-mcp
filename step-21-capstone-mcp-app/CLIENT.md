@@ -59,6 +59,27 @@ He doesn't know the figure. He wants to see it work for a month first.
 
 **Adoption risk:** the team uses WhatsApp, not Claude or ChatGPT, so the stock keeper's first week needs hands-on help. He also asked about WhatsApp directly (see section 4).
 
+### Proposal
+
+**What I will deliver:** Stockroom Inventory, connected to Claude or ChatGPT, for Al-Makah Traders.
+
+**In scope:**
+- Current stock for every product, from recorded sales, adjustments, counts and deliveries.
+- A "running low" list and dashboard, based on each product's reorder level.
+- Purchase orders with the supplier, items and expected arrival date, one shared list of open orders, and a warning before ordering the same product twice.
+- Only the owner (manager) can approve or cancel an order. Staff can record stock and create orders.
+- Deliveries received once, raising stock by exactly the ordered amount.
+- A history of who changed what and when.
+- Set-up: importing his products and suppliers, connecting the app, and hands-on help for the stock keeper in the first week.
+
+**Out of scope (for now):**
+- WhatsApp automation. He asked for it, but it is a separate project to quote later.
+- Emailing purchase orders to suppliers.
+- Accounting, invoices, payments and customer orders.
+- Company single sign-on and a dedicated database.
+
+**How we will know it works:** the acceptance tests in section 5, run on the app before he pays. The price is in section 6.
+
 ## 4. Demo feedback
 
 - **Date, and who attended:** 23 December 2026, Mr Aamir Saeed (owner).

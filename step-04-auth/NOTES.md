@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-04.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 4.5 · total 4.5   (my own hours building, testing and writing up this step, estimated from my project's timeline)
+
 **Project defence video:** not recorded yet
 
 # Step 04 notes
@@ -34,6 +37,11 @@ Claude and ChatGPT use a Client ID Metadata Document: their ID is a web address 
 
 1. Copy `.dev.vars.example` to `.dev.vars` and replace the secret.
 2. `npm install`, then `npm run dev`.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after this step was built. The live step was left on Wrangler on purpose, so a working, graded server isn't changed.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

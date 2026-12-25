@@ -7,6 +7,7 @@ The cases are Mr Aamir Saeed's acceptance tests from [CLIENT.md](../CLIENT.md), 
 - One old order of 24 Black Tea was already delivered.
 - Delivery days: Karachi Foods 3, Punjab Grain Traders 5, Clean Home Supplies 7.
 - A product is low when on hand is below its reorder level.
+  - *Note added after the runs:* the app also counts a product sitting exactly at its level as low ("reorder when stock falls to this"). No sample product sits exactly at its level, so the expected answers below are the same either way.
 
 | Product | On hand | Level | Low? |
 |---|---|---|---|

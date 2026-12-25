@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-03.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours building, testing and writing up this step, estimated from my project's timeline)
+
 # Step 03 notes
 
 The customer notes server from Step 02, now with resources and a prompt. The notes are kept in their own Workers KV storage. There is no sign-in until Step 04, so only made-up notes belong here.
@@ -42,6 +45,11 @@ When a note is created or deleted, the server tells connected apps that the list
 The second terminal then shows `notifications/resources/list_changed`.
 
 Only an app that keeps a `subscriptions/listen` connection open gets the message, and only if it is connected to the same running copy of the server. That is fine here, because an app can always ask for the list again.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after this step was built. The live step was left on Wrangler on purpose, so a working, graded server isn't changed.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. A normal client, such as Claude, ChatGPT or curl, gets the server's tool list.
 
 ## Reflection
 

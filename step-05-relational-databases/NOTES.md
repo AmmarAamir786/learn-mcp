@@ -1,5 +1,8 @@
 **Live MCP URL:** https://learn-mcp-step-05.ammaraamir609.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 4 · total 4   (my own hours building, testing and writing up this step, estimated from my project's timeline)
+
 # Step 05 notes
 
 The server now answers questions about a company's sales. The sales live in Neon, a Postgres database. Sign-in still uses Cloudflare D1, as in Step 04.
@@ -114,6 +117,11 @@ erDiagram
 - The messy spreadsheet repeats customer details on every row. Change a city in one row and the others still show the old one.
 - Normalizing means each fact is stored once, in its own table, and tables link by keys.
 - No SQL from the model: it can only choose from ten safe questions. That blocks the model, or an attacker, from asking for anything else.
+
+## Notes for the checker
+
+- **Wrangler, not the Cloudflare CLI:** this step was built, tested and tagged while the bootcamp's stack used Wrangler (`wrangler.jsonc`). The Cloudflare CLI (`cf`, `cloudflare.config.ts`) became generally available on 2026-12-08, and the bootcamp switched its rules to it after this step was built. The live step was left on Wrangler on purpose, so a working, graded server isn't changed.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 
 ## Reflection
 

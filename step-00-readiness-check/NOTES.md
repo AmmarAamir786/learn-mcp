@@ -1,5 +1,8 @@
 # Step 00: My readiness check
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 1 · total 1   (my own hours building, testing and writing up this step, estimated from my project's timeline)
+
 ## Tool versions
 
 - Node.js: v26.14.0

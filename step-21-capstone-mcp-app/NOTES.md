@@ -1,6 +1,9 @@
 **Live MCP URL:** https://learn-mcp-step-21.ammar-stockroom.workers.dev/mcp
 **Staging:** https://learn-mcp-step-21-staging.ammar-stockroom2.workers.dev/mcp
 
+Route: FDE Hackathon
+Hours: in class 0 · at home 8 · total 8   (my own hours on the client interview, demo, acceptance tests, oracle, testing and write-up, estimated from my project's timeline; Claude wrote the code)
+
 > Production is on Cloudflare account 2 (Neon project `learn-mcp-3`, database `stockroom_inventory`). Staging is on Cloudflare account 3 (same Neon project, its own branch `step-21-staging`), because of free-plan limits. They share no data or settings, only the project's monthly compute allowance. Load the matching account's token before running `--env staging` or `--env production` commands.
 
 **Defence video (milestone):** _(add your link here)_
@@ -117,6 +120,7 @@ flowchart LR
 - **Costs behind it:** about $5 a month for Workers Paid (shared across many clients) and $19 for Neon Launch (shared, or free at small size). Per client that's under $3 at 20 clients.
 - **Why this price:** it replaces a spreadsheet, plus the time spent on daily stock checks and chasing suppliers. One avoided stock-out of a best seller pays for months.
 - **Setup:** a one-time Rs 25,000 to import the client's products and suppliers and train staff.
+- **Two prices, two offers:** this is the price for the app itself (the software). The Rs 2,500 in my required-reading answer below is for a different offer: a managed weekly reorder review, where I run the app for the client and charge per accepted review. After the client found this plan too big for his team (`CLIENT.md` section 6), the per-review pilot is what I would offer him first.
 
 ## Evals (23 December 2026, Claude Haiku 5.5, about $0.03 a run)
 
@@ -157,6 +161,7 @@ The lessons taught me to sell a finished result, not just access to software, an
 - **A real client:** Al-Makah Traders, Rawat, Islamabad (`CLIENT.md`). No recording was allowed, so the interview answers are my summary of what the owner said, not quotes. Staff and supplier names are left out at the client's request; the app runs on sample data.
 - **Verification:** `VERIFICATION.md` covers the four levels. The oracle (`verification/oracle.md`) comes from the client's 8 acceptance tests and matched 8 of 8 on staging and production; the browser screenshots are in `verification/browser/`.
 - **Wrangler, not `cf`:** this step was built with Wrangler (`wrangler.jsonc`), the bootcamp's rule when it was started.
+- **The live server and Python's default user agent:** Cloudflare blocks Python's default user agent on `workers.dev` addresses (error 1010, HTTP 403) before the Worker runs. Without it, a call without sign-in gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`, which is what Claude and ChatGPT use to sign in.
 - **Two Cloudflare accounts:** production on account 2 and staging on account 3, because of free-plan limits (see the top of this file).
 - **Secrets:** connection strings and tokens live only in git-ignored `.env.*` and `.dev.vars` files and in Worker secrets; only the `.example` files are committed.
 
