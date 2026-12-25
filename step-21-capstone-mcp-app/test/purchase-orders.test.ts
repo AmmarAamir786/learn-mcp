@@ -98,6 +98,19 @@ test("a PO draft is built over several messages and submitted as one order", asy
   expect((await run(manager, "view_po_draft")).structuredContent.lines).toEqual([]);
 });
 
+test("a draft with no supplier is submitted by naming one, and is empty afterwards", async () => {
+  await run(manager, "add_to_po_draft", { product: "SOAP-1L", quantity: 12 });
+  const refused = await run(manager, "submit_po_draft");
+  expect(refused.isError).toBe(true);
+  expect(refused.content[0].text).toContain("no supplier yet");
+  // A supplier that doesn't exist orders nothing and keeps the draft.
+  expect((await run(manager, "submit_po_draft", { supplier: "Nobody Ltd" })).isError).toBe(true);
+  expect((await run(manager, "view_po_draft")).structuredContent.lines).toEqual([{ product: "Dish Soap 1L", quantity: 12 }]);
+  const po = (await run(manager, "submit_po_draft", { supplier: "Clean Home Supplies" })).structuredContent;
+  expect(po).toMatchObject({ supplier: "Clean Home Supplies", lines: [{ product: "Dish Soap 1L", quantity: 12 }] });
+  expect((await run(manager, "view_po_draft")).structuredContent.lines).toEqual([]);
+});
+
 test("cancelling a PO needs a manager who types the PO number", async () => {
   const { po_id } = (await run(staff, "create_purchase_order", { supplier: "Clean Home Supplies", lines: [{ product: "BLEACH-1L", quantity: 24 }] })).structuredContent;
   expect((await run(staff, "cancel_purchase_order", { po_id, reason: "x" })).content[0].text).toContain("403");

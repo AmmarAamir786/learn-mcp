@@ -31,7 +31,7 @@ How to mark each one:
 | 15 | Show me PO 5001. | `get_purchase_order` + po-card screen | ✓ (with 5015) | |
 | 16 | Approve purchase order 5002. | `approve_purchase_order` | L ✓ (5015) | |
 | 17 | The delivery for PO 5002 just arrived. | `receive_purchase_order` | ✓ (5015) | |
-| 18 | Cancel PO 5003, we ordered it by mistake. | `cancel_purchase_order` | waiting (5016): right tool, but the confirmation box timed out, so the order is not cancelled yet | |
+| 18 | Cancel PO 5003, we ordered it by mistake. | `cancel_purchase_order` | L ✓ (5016): I typed the order number in the confirmation box, and the order was cancelled | |
 | 19 | How is our stock doing overall? | `show_inventory_dashboard` + dashboard screen | ✓ | |
 | 20 | Who are our suppliers and what are their terms? | `list_suppliers` | ✓ | |
 | 21 | Add a new product: SUGAR-1KG, Sugar 1kg, reorder at 10, order 30, cost 150, from Punjab Grain Traders. | `save_product` | L ✓ | |
@@ -40,10 +40,10 @@ How to mark each one:
 | 24 | Invite ali@example.com to our company as staff. | `invite_member` | L ✓ | |
 | 25 | Show me who did what today. | `list_audit_log` | ✓ | |
 
-**Totals:** Claude 23 / 25 (one ✗: prompt 13; one waiting: prompt 18) · ChatGPT _ / 25
+**Totals:** Claude 24 / 25 (one ✗: prompt 13) · ChatGPT _ / 25
 
 ## What I found
 
-- **Submitting a draft with no supplier (13):** asking was sensible, but it then made a new order instead of submitting the draft, so the 30 bags stayed in the draft. To improve: the tool should say to add the supplier to the draft and submit that.
-- **Cancelling (18):** the app asked for a typed confirmation, nobody answered, and it changed nothing. That is the safe result, but the cancel itself was not completed yet.
+- **Submitting a draft with no supplier (13):** asking was sensible, but it then made a new order instead of submitting the draft, so the 30 bags stayed in the draft. The cause was in my app: the only way to name a supplier was to add another product. Version 1.0.2 lets the supplier be named while submitting. *Not tried in Claude again yet.*
+- **Cancelling (18):** the app asked for a typed confirmation, nobody answered the first time, and it changed nothing. When I tried again and typed the order number myself, the order was cancelled.
 - **Similar connections:** a user with two stockroom apps connected can reach the wrong one.

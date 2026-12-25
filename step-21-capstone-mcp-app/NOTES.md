@@ -65,7 +65,7 @@ flowchart LR
 | Screens in the chat | `widgets/` (4 screens), picked from descriptions |
 | Correct when several people act at once | A lock per product, and status changes that only work from the right status (`src/inventory.ts`), with `test/concurrency.test.ts` |
 | Safe against attack | `SECURITY.md`, `test/hardening.test.ts`, typed confirmations |
-| Proven and observable | 69 tests, `evals/prompts.json` (25 prompts), structured logs and spans, `ARCHITECTURE.md` and its check, `VERIFICATION.md` (four levels, oracle from the client's acceptance tests) |
+| Proven and observable | 70 tests, `evals/prompts.json` (25 prompts), structured logs and spans, `ARCHITECTURE.md` and its check, `VERIFICATION.md` (four levels, oracle from the client's acceptance tests) |
 | Production | `env.staging` and `env.production` in `wrangler.jsonc`, `npm run setup:*`, `.github/workflows/step-21-cicd.yml`, `RELEASE.md` |
 | A price | Below |
 
@@ -136,11 +136,11 @@ flowchart LR
 
 **Two scores from now on (25 December 2026).** My pipeline asked for 90% on the first tool, so 20 / 25 (80%) would have failed my own release. I kept that strict score, and added a second one that measures my claim instead of assuming it. "Right action" lets the model look something up first (read-only tools only, with saved answers from `evals/lookups.json`), then checks that it really goes on to the right tool with the right arguments. A wrong change, or stopping after the lookup, is a miss. A release needs 90% on the right action **and** at least 75% on the first tool. **Result on staging, 25 December 2026, in the release pipeline: right action 25 / 25, first tool 24 / 25** (the damaged dish soap was looked up first).
 
-**Manual pass:** the 25 prompts, client by client, are in [evals/results.md](evals/results.md) (**Claude 23 / 25** on production 1.0.1, with one miss and one waiting for my typed confirmation; *ChatGPT not done yet*). What I did on 23 December was a shorter pass: claude.ai and ChatGPT, each signed in to its own test company with the sample data, the same six-step flow in both: what's low, a sale, the reorder form, approve, receive, the PO list. All passed (`claude.png`, `chatgpt.png`).
+**Manual pass:** the 25 prompts, client by client, are in [evals/results.md](evals/results.md) (**Claude 24 / 25** on production 1.0.1, with one miss, fixed in 1.0.2; *ChatGPT not done yet*). What I did on 23 December was a shorter pass: claude.ai and ChatGPT, each signed in to its own test company with the sample data, the same six-step flow in both: what's low, a sale, the reorder form, approve, receive, the PO list. All passed (`claude.png`, `chatgpt.png`).
 
 ## Tests
 
-`npm test` runs 69 tests against a pgvector Postgres (a Neon test database on this computer, a container in CI):
+`npm test` runs 70 tests against a pgvector Postgres (a Neon test database on this computer, a container in CI):
 - tools as staff and as a manager;
 - the PO workflow (approve, send, receive, reminders, a demoted approver refused);
 - the PO draft;

@@ -117,19 +117,22 @@ export function registerDraftTools(server: McpServer, ctx: TenantContext) {
     "submit_po_draft",
     {
       title: "Submit the purchase-order draft",
-      description: "Turn the user's purchase-order draft into a real purchase order (waiting for a manager's approval). It needs a supplier and at least one product. The draft is cleared only after the order is saved. Only call it when the user asked to submit or place it.",
+      description: "Turn the user's purchase-order draft into a real purchase order (waiting for a manager's approval). It needs at least one product and a supplier: if the draft has none, pass the one the user chose as supplier here. Always submit a draft with this tool, not with create_purchase_order, which would leave the draft behind. The draft is cleared only after the order is saved. Only call it when the user asked to submit or place it.",
       inputSchema: z.object({
+        supplier: z.string().trim().min(1).max(100).optional().describe("The supplier's exact name. Only needed if the draft has no supplier yet, or the user wants another one."),
         even_if_already_ordered: z.boolean().optional().describe("Leave out. Set to true only after the user has seen that a product is already on an open order and still wants a second one."),
       }),
       annotations: write,
       _meta: widgetMeta("po-card"),
     },
-    async ({ even_if_already_ordered }) => {
+    async ({ supplier, even_if_already_ordered }) => {
       const state = userState(ctx);
       const draft = await state.draft();
       if (!draft.lines.length) return problem("The draft is empty. Add products with add_to_po_draft first.");
-      if (!draft.supplier) return problem("The draft has no supplier yet. Add one with add_to_po_draft (supplier), then submit again.");
-      const result = await createPurchaseOrder(ctx, { supplier: draft.supplier, lines: draft.lines, even_if_already_ordered });
+      // Without this, the only way to name a supplier was to add another product to the draft.
+      const chosen = supplier ?? draft.supplier;
+      if (!chosen) return problem("The draft has no supplier yet, so nothing was ordered. Ask the user which supplier, then call submit_po_draft again with supplier.");
+      const result = await createPurchaseOrder(ctx, { supplier: chosen, lines: draft.lines, even_if_already_ordered });
       if (!result.isError) await state.clearIfVersion(draft.version);
       return result;
     },

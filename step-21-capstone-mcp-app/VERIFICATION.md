@@ -32,7 +32,7 @@ I sent several requests at the same moment to a local copy, and three of the cli
 - **After the fix:** all 6 pass, and so do the other 63.
 - **The table above is from 24 December**, before this fix. On the new version:
   - **Level 2:** 69 of 69 tests in the release pipeline.
-  - **Level 3:** the 25 prompts in claude.ai on production, 23 of 25, one miss, and one waiting for my typed confirmation (`evals/results.md`).
+  - **Level 3:** the 25 prompts in claude.ai on production, 24 of 25 (`evals/results.md`). The one miss is fixed in 1.0.2.
   - **Level 4:** the oracle answers have *not* been compared again yet.
 
 ## What this does not prove
