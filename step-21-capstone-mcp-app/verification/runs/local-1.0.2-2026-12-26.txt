@@ -1,0 +1,20 @@
+# Version 1.0.2's code, run on my computer in the Workers test runtime with a test database (not the live server).
+# Signed in and called over MCP, with fresh test companies and the sample data.
+# Two earlier tries gave no usable output: in the first, one half timed out on the slow test database; in the second, all checks passed but the output wasn't saved.
+T3 low list: Basmati Rice 5kg 10/20, Cooking Oil 1L 25/40, Dish Soap 1L 9/15, Red Chilli Powder 200g 26/30 (count 4, products returned 4)
+T2 rice before: 10
+T2 sell 11: [error] That would leave -1 bag of Basmati Rice 5kg. There are only 10. Record a count first if the records are wrong.
+T2 rice after: 10
+T1 sell 4: Basmati Rice 5kg: -4. Now 6 bag on hand.
+T1 rice after: 6
+T8 entries: before 2, after 3
+T8 new entry: {"date":"2026-12-26","time":"17:49","quantity":-4,"reason":"sale","note":"","po_id":null,"by":"oracle-a"}
+T7 PO: created 2026-12-26, expected 2026-12-31 (+5 days)
+T4 staff approve: [error] 403 Forbidden: only a manager (company admin) can do this. Ask a manager of your company.
+T4 statuses: before ["5002:pending_approval"] / after ["5002:pending_approval"]
+T6 order rice again: [error] Nothing was created, because some of these products are already on an open order: / - PO #5002 to Punjab Grain Traders (pending_approval): Basmati Rice 5kg 60 / Show this to the user. Only if they still want a second order, call again with even_if_already_ordered: true.
+T6 orders now: ["5002:pending_approval"]
+T5 manager approves: Approval sent for PO #5002. It will be sent to Punjab Grain Traders in a moment.
+T5 receive: Received PO #5002: +60 Basmati Rice 5kg.
+T5 receive again: [error] Purchase order 5002 is received. Only a sent order can be received.
+T5 rice: before 10, after 70, after the second receive 70

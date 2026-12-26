@@ -33,7 +33,7 @@ I sent several requests at the same moment to a local copy, and three of the cli
 - **The table above is from 24 December**, before this fix. On the new version:
   - **Level 2:** 69 of 69 tests in the release pipeline.
   - **Level 3:** the 25 prompts in claude.ai on production, 24 of 25 (`evals/results.md`). The one miss is fixed in 1.0.2. In ChatGPT, on 1.0.2, 23 of 25: two right answers came from an earlier result in the same chat, with no tool call.
-  - **Level 4:** the oracle answers have *not* been compared again yet.
+  - **Level 4:** on 26 December, 8 of 8 answers matched my oracle on version 1.0.2 (`verification/runs/local-1.0.2-2026-12-26.txt`). This ran on my computer with a test database, *not* on the live server, because a live run needs new test accounts there. Test 7's date moves with the day of the run, so I compared the 5 days: ordered 26 December, expected 31 December.
 
 ## What this does not prove
 
