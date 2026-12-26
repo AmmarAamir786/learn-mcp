@@ -28,6 +28,8 @@ const { rows } = await db.query<{ stripe_price_id: string }>("SELECT stripe_pric
 await db.end();
 if (rows.length < 2) throw new Error("Pro and Business have no Stripe prices yet. Run npm run stripe:setup:live first.");
 const form: Record<string, string> = {
+  // Stripe allows changing a plan only if the customer can also change their card.
+  "features[payment_method_update][enabled]": "true",
   "features[subscription_update][enabled]": "true",
   "features[subscription_update][default_allowed_updates][0]": "price",
   // Credit the unused days of the old plan and invoice the difference now, not on next month's bill.
