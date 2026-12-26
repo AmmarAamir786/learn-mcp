@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.2 (not released yet)
+## 1.0.2 (2026-12-25)
 - A draft order with no supplier can now be submitted by naming one. Before, the only way to add a supplier was to add another product, so Claude made a separate order and the draft was left behind.
 
 ## 1.0.1 (2026-12-25)
